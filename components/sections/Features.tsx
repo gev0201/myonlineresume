@@ -1,7 +1,7 @@
 const features = [
-  { icon: "📄", title: "Resume Builder", desc: "Create professional, ATS-friendly resumes with our guided builder. Choose from multiple templates tailored for any industry." },
-  { icon: "🌐", title: "Online Portfolio", desc: "Showcase your work with a beautiful public profile at your own URL — myonlineresume.am/your-name." },
-  { icon: "🔗", title: "Shareable Profile", desc: "Share a single link with recruiters. Your profile stays live as long as your subscription is active." },
+  { icon: "📄", title: "Resume Builder", desc: "Create professional resumes with our guided builder and keep up to three versions for different roles." },
+  { icon: "🌐", title: "Job Search", desc: "Search vacancies in Armenia and worldwide in one place, and keep track of everything you have applied for." },
+  { icon: "🔗", title: "Get Discovered", desc: "Share a resume by link or list it publicly. Recruiters find candidates by occupation, seniority and experience." },
 ];
 
 export default function Features() {

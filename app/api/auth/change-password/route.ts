@@ -1,63 +1,51 @@
-import { NextRequest, NextResponse } from 'next/server';
-import pool from '@/lib/db';
-import bcrypt from 'bcryptjs';
-import { sendPasswordChangedEmail } from '@/lib/mailer';
+import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import pool from "@/lib/db";
+import { createSession, fail, failServer, getCurrentUser, homeFor } from "@/lib/auth";
+import { withTransaction } from "@/lib/accounts";
+import { sendPasswordChangedEmail } from "@/lib/mailer";
+import { validateNewPassword } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId, currentPassword, newPassword } = await request.json();
+    const user = await getCurrentUser();
+    if (!user) return fail("Please sign in.", 401);
 
-    if (!userId || !currentPassword || !newPassword) {
-      return NextResponse.json(
-        { success: false, message: 'All fields are required.' },
-        { status: 400 }
-      );
+    const { currentPassword, newPassword, confirmPassword } = await request.json();
+    const errors = validateNewPassword(newPassword, confirmPassword);
+    const message = errors.password ?? errors.confirmPassword;
+    if (message) return fail(message, 400);
+
+    // After signing in with a temporary password there is no current one to ask for
+    if (!user.mustChangePassword) {
+      const { rows } = await pool.query('SELECT "PassHash" FROM "Secret" WHERE "UserId" = $1', [
+        user.id,
+      ]);
+      const matches =
+        typeof currentPassword === "string" &&
+        (await bcrypt.compare(currentPassword, rows[0].PassHash));
+      if (!matches) return fail("Current password is incorrect.", 400);
     }
 
-    if (newPassword.length < 8) {
-      return NextResponse.json(
-        { success: false, message: 'New password must be at least 8 characters.' },
-        { status: 400 }
+    const hash = await bcrypt.hash(newPassword, 12);
+    await withTransaction(async (client) => {
+      await client.query(
+        `UPDATE "Secret" SET "PassHash" = $1, "TempPassHash" = NULL, "TempExpiresAt" = NULL
+         WHERE "UserId" = $2`,
+        [hash, user.id]
       );
+      await client.query('DELETE FROM "Sessions" WHERE "UserId" = $1', [user.id]);
+    });
+    await createSession(user.id, false);
+
+    try {
+      await sendPasswordChangedEmail(user.email, user.firstName);
+    } catch (error) {
+      console.error("Password changed, but the confirmation email failed:", error);
     }
 
-    const secretResult = await pool.query(
-      'SELECT s."PassHash", u."FirstName", u."Email" FROM "Secret" s JOIN "Users" u ON u."Id" = s."UserId" WHERE s."UserId" = $1',
-      [userId]
-    );
-
-    if (secretResult.rows.length === 0) {
-      return NextResponse.json(
-        { success: false, message: 'User not found.' },
-        { status: 404 }
-      );
-    }
-
-    const { PassHash, FirstName, Email } = secretResult.rows[0];
-
-    const isValid = await bcrypt.compare(currentPassword, PassHash);
-    if (!isValid) {
-      return NextResponse.json(
-        { success: false, message: 'Current password is incorrect.' },
-        { status: 400 }
-      );
-    }
-
-    const newHash = await bcrypt.hash(newPassword, 12);
-
-    await pool.query(
-      'UPDATE "Secret" SET "PassHash" = $1, "UpdatedAt" = CURRENT_TIMESTAMP WHERE "UserId" = $2',
-      [newHash, userId]
-    );
-
-    await sendPasswordChangedEmail(Email, FirstName);
-
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, redirectTo: homeFor(user.role) });
   } catch (error) {
-    console.error('Change password error:', error);
-    return NextResponse.json(
-      { success: false, message: 'Something went wrong. Please try again.' },
-      { status: 500 }
-    );
+    return failServer("Change password error", error);
   }
 }

@@ -1,5 +1,8 @@
 import nodemailer from 'nodemailer';
 
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 const port = parseInt(process.env.SMTP_PORT || '587');
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
@@ -19,13 +22,13 @@ export async function sendPasswordResetEmail(toEmail: string, firstName: string,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background: #f7f7f5;">
         <div style="background: #ffffff; border-radius: 16px; padding: 40px; border: 1px solid #e2e2dd;">
-          <h2 style="font-size: 24px; color: #1a1a1a; margin: 0 0 8px 0;">Hi ${firstName},</h2>
+          <h2 style="font-size: 24px; color: #1a1a1a; margin: 0 0 8px 0;">Hi ${escapeHtml(firstName)},</h2>
           <p style="color: #555555; font-size: 15px; line-height: 1.6; margin: 0 0 24px 0;">
             We received a request to reset your password for your <strong>MyOnlineResume.am</strong> account.
           </p>
 
           <p style="color: #555555; font-size: 15px; line-height: 1.6; margin: 0 0 12px 0;">
-            Your temporary password is:
+            Your temporary password is below. It works once and expires in 24 hours:
           </p>
 
           <div style="background: #f0f0ec; border: 2px dashed #c07a3a; border-radius: 12px; padding: 20px; text-align: center; margin: 0 0 24px 0;">
@@ -38,8 +41,8 @@ export async function sendPasswordResetEmail(toEmail: string, firstName: string,
             Please follow these steps:
           </p>
           <ol style="color: #555555; font-size: 15px; line-height: 1.8; margin: 0 0 24px 0; padding-left: 20px;">
-            <li>Go to <a href="${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/sign-in" style="color: #c07a3a;">MyOnlineResume.am</a> and sign in using your email and the temporary password above.</li>
-            <li>Once logged in, go to your <strong>Profile Settings</strong> and change your password immediately.</li>
+            <li>Go to <a href="${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/sign-in" style="color: #c07a3a;">MyOnlineResume.am</a> and sign in with your username or email and the temporary password above.</li>
+            <li>You will be asked to set a new permanent password.</li>
           </ol>
 
           <p style="color: #888888; font-size: 13px; line-height: 1.6; margin: 0; border-top: 1px solid #e2e2dd; padding-top: 20px;">
@@ -62,7 +65,7 @@ export async function sendPasswordChangedEmail(toEmail: string, firstName: strin
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background: #f7f7f5;">
         <div style="background: #ffffff; border-radius: 16px; padding: 40px; border: 1px solid #e2e2dd;">
-          <h2 style="font-size: 24px; color: #1a1a1a; margin: 0 0 8px 0;">Hi ${firstName},</h2>
+          <h2 style="font-size: 24px; color: #1a1a1a; margin: 0 0 8px 0;">Hi ${escapeHtml(firstName)},</h2>
           <p style="color: #555555; font-size: 15px; line-height: 1.6; margin: 0 0 24px 0;">
             Your password has been changed successfully on <strong>MyOnlineResume.am</strong>.
           </p>

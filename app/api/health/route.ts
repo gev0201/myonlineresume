@@ -11,7 +11,7 @@ export async function GET() {
       SELECT table_name 
       FROM information_schema.tables 
       WHERE table_schema = 'public' 
-      AND table_name IN ('Users', 'Secret', 'Profiles')
+      AND table_name IN ('Users', 'Secret', 'Resumes')
     `);
     
     const tables = tableCheck.rows.map(row => row.table_name);
@@ -24,7 +24,7 @@ export async function GET() {
         tables: {
           Users: tables.includes('Users'),
           Secret: tables.includes('Secret'),
-          Profiles: tables.includes('Profiles'),
+          Resumes: tables.includes('Resumes'),
         },
       },
     });

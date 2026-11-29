@@ -1,74 +1,35 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
-interface FormData {
-  email: string;
-  password: string;
-  rememberMe: boolean;
-}
+import { callApi, messageOf } from "@/lib/api";
 
 export default function SignInForm() {
   const router = useRouter();
-  const [formData, setFormData] = useState<FormData>({
-    email: "",
-    password: "",
-    rememberMe: false,
-  });
-
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
-    setError("");
-  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
 
-    if (!formData.email || !formData.password) {
-      setError("Please enter both email and password");
+    if (!identifier.trim() || !password) {
+      setError("Please enter your username or email and your password");
       return;
     }
 
     setIsSubmitting(true);
+    const result = await callApi("/api/auth/login", "POST", { identifier, password });
+    setIsSubmitting(false);
 
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: formData.email,
-          password: formData.password,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok && data.success) {
-        // Store user data in localStorage
-        localStorage.setItem("user", JSON.stringify(data.user));
-        
-        // Redirect to user profile page
-        router.push(`/${data.user.userUrl}`);
-      } else {
-        setError(data.message || "Login failed. Please try again.");
-      }
-    } catch (error) {
-      console.error("Login error:", error);
-      setError("An unexpected error occurred. Please try again.");
-    } finally {
-      setIsSubmitting(false);
+    if (result.success && result.redirectTo) {
+      router.push(result.redirectTo);
+      router.refresh();
+    } else {
+      setError(messageOf(result));
     }
   };
 
@@ -82,14 +43,16 @@ export default function SignInForm() {
 
       <div>
         <label className="block text-xs font-medium text-[var(--txt2)] mb-1.5 uppercase tracking-wide">
-          Email address
+          Username or email
         </label>
         <input
-          type="email"
-          name="email"
-          value={formData.email}
-          onChange={handleChange}
-          placeholder="armen@example.am"
+          type="text"
+          name="identifier"
+          aria-label="Username or email"
+          autoComplete="username"
+          value={identifier}
+          onChange={(e) => setIdentifier(e.target.value)}
+          placeholder="armen or armen@example.am"
           className="w-full px-4 py-3 border-2 border-[var(--border)] rounded-xl text-sm focus:outline-none focus:border-[var(--accent)] transition-colors"
         />
       </div>
@@ -109,8 +72,10 @@ export default function SignInForm() {
         <input
           type="password"
           name="password"
-          value={formData.password}
-          onChange={handleChange}
+          aria-label="Password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
           placeholder="••••••••"
           className="w-full px-4 py-3 border-2 border-[var(--border)] rounded-xl text-sm focus:outline-none focus:border-[var(--accent)] transition-colors"
         />

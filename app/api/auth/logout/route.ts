@@ -1,26 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
+import { destroySession, failServer } from "@/lib/auth";
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   try {
-    // Since we're using localStorage for session management,
-    // the actual logout happens on the client side
-    // This endpoint can be used for server-side cleanup if needed in the future
-    
-    return NextResponse.json(
-      {
-        success: true,
-        message: 'Logged out successfully',
-      },
-      { status: 200 }
-    );
+    await destroySession();
+    return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Logout error:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: 'An error occurred during logout.',
-      },
-      { status: 500 }
-    );
+    return failServer("Logout error", error);
   }
 }

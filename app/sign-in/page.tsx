@@ -2,12 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "@/components/layout/Navbar";
 import SignInForm from "@/components/forms/SignInForm";
+import { Alert } from "@/components/ui/Field";
 
 export const metadata: Metadata = {
   title: "Sign In — MyOnlineResume.am",
 };
 
-export default function SignInPage() {
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { registered } = await searchParams;
+
   return (
     <>
       <Navbar />
@@ -23,6 +30,12 @@ export default function SignInPage() {
               <h1 className="font-serif text-3xl tracking-tight mb-1.5">Welcome back</h1>
               <p className="text-sm text-[var(--txt2)]">Sign in to your account to continue</p>
             </div>
+
+            {registered && (
+              <div className="mb-4">
+                <Alert kind="success">Account created. You can sign in now.</Alert>
+              </div>
+            )}
 
             <SignInForm />
 

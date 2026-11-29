@@ -16,7 +16,7 @@ export default function Hero() {
           </h1>
           
           <p className="text-[var(--txt2)] text-lg md:text-xl leading-relaxed text-center max-w-3xl mb-10">
-            Create a stunning professional resume, portfolio, and cover letter online. Share your unique profile URL and stand out from the crowd.
+            Job seekers build professional resumes, share them with a link and find open jobs. Recruiters search and discover the right candidates.
           </p>
         </div>
         
@@ -28,10 +28,10 @@ export default function Hero() {
             Get Started Free
           </Link>
           <Link
-            href="/pricing"
+            href="/resumes"
             className="inline-block text-sm font-medium text-[var(--txt)] hover:text-[var(--amber)] transition-all px-8 py-4 rounded-xl hover:bg-white border-2 border-transparent hover:border-[var(--border)]"
           >
-            See pricing <span className="text-lg ml-1">→</span>
+            Browse resumes <span className="text-lg ml-1">→</span>
           </Link>
         </div>
         
@@ -46,7 +46,7 @@ export default function Hero() {
             <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/>
             </svg>
-            Free plan available
+            For job seekers and recruiters
           </span>
         </div>
       </div>

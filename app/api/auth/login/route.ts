@@ -1,82 +1,54 @@
-import { NextRequest, NextResponse } from 'next/server';
-import pool from '@/lib/db';
-import bcrypt from 'bcryptjs';
+import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import pool from "@/lib/db";
+import { createSession, fail, failServer, homeFor } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { email, password } = body;
-
-    // Validate input
-    if (!email || !password) {
-      return NextResponse.json(
-        { success: false, message: 'Email and password are required' },
-        { status: 400 }
-      );
+    const { identifier, password } = await request.json();
+    if (typeof identifier !== "string" || typeof password !== "string" || !identifier || !password) {
+      return fail("Username or email and password are required", 400);
     }
 
-    // Find user by email
-    const userResult = await pool.query(
-      `SELECT u."Id", u."FirstName", u."LastName", u."Email", u."Phone", u."IsActive", s."PassHash", p."UserUrl"
-       FROM "Users" u
-       LEFT JOIN "Secret" s ON u."Id" = s."UserId"
-       LEFT JOIN "Profiles" p ON u."Id" = p."UserId"
-       WHERE u."Email" = $1`,
-      [email]
+    const { rows } = await pool.query(
+      `SELECT u."Id", u."Role", u."IsActive", s."PassHash", s."TempPassHash",
+              s."TempExpiresAt" > now() AS "TempValid"
+       FROM "Users" u JOIN "Secret" s ON s."UserId" = u."Id"
+       WHERE u."Email" = $1 OR u."Username" = $1`,
+      [identifier.trim().toLowerCase()]
     );
+    const user = rows[0];
+    const invalid = () => fail("Invalid username, email or password", 401);
+    if (!user) return invalid();
 
-    if (userResult.rows.length === 0) {
-      return NextResponse.json(
-        { success: false, message: 'Invalid email or password' },
-        { status: 401 }
-      );
+    let usedTempPassword = false;
+    if (!(await bcrypt.compare(password, user.PassHash))) {
+      if (!user.TempPassHash || !user.TempValid) return invalid();
+      if (!(await bcrypt.compare(password, user.TempPassHash))) return invalid();
+      usedTempPassword = true;
     }
 
-    const user = userResult.rows[0];
-
-    // Check if account is active
     if (!user.IsActive) {
-      return NextResponse.json(
-        { success: false, message: 'Account is deactivated. Please contact support.' },
-        { status: 403 }
-      );
+      return fail("Account is deactivated. Please contact support.", 403);
     }
 
-    // Verify password
-    const isPasswordValid = await bcrypt.compare(password, user.PassHash);
-
-    if (!isPasswordValid) {
-      return NextResponse.json(
-        { success: false, message: 'Invalid email or password' },
-        { status: 401 }
+    if (usedTempPassword) {
+      // Single use: only the request that clears the temporary password gets in
+      const used = await pool.query(
+        `UPDATE "Secret" SET "TempPassHash" = NULL, "TempExpiresAt" = NULL
+         WHERE "UserId" = $1 AND "TempPassHash" = $2`,
+        [user.Id, user.TempPassHash]
       );
+      if (used.rowCount === 0) return invalid();
     }
 
-    // Login successful
-    return NextResponse.json(
-      {
-        success: true,
-        message: 'Login successful',
-        user: {
-          id: user.Id,
-          firstName: user.FirstName,
-          lastName: user.LastName,
-          email: user.Email,
-          phone: user.Phone,
-          userUrl: user.UserUrl,
-        },
-      },
-      { status: 200 }
-    );
+    await createSession(user.Id, usedTempPassword);
 
+    return NextResponse.json({
+      success: true,
+      redirectTo: usedTempPassword ? "/change-password" : homeFor(user.Role),
+    });
   } catch (error) {
-    console.error('Login error:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        message: 'An error occurred during login. Please try again.',
-      },
-      { status: 500 }
-    );
+    return failServer("Login error", error);
   }
 }

@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "MyOnlineResume.am — Build Your Resume Online",
   description:
-    "Create a stunning professional resume, portfolio, and cover letter online. Share your unique profile URL and land your dream job.",
+    "Build professional resumes, find jobs and get discovered by recruiters.",
 };
 
 export default function RootLayout({

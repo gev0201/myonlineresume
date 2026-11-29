@@ -1,37 +1,119 @@
 -- ============================================================
 --  myonlineresume.am - COMPLETE DEPLOYMENT SCRIPT
---  PostgreSQL 17 - Production Ready
---  Version: 3.0
---  Last Updated: 2026-06-11
+--  PostgreSQL 17 - Version 4.0
 -- ============================================================
---  This script creates the complete database from scratch
---  including all tables, indexes, constraints, and dictionary data.
+--  Works for BOTH cases and is safe to re-run:
+--    * fresh database  : creates everything
+--    * v3 database     : upgrades it, copying every "Profiles" row into
+--                        "Resumes" before the old tables are dropped
 --
---  TABLE CREATION ORDER (respects FK dependencies):
---    1. Users
---    2. Secret (passwords)
---    3. LanguageDicts
---    4. LanguageLevelDict
---    5. SkillsLevelDict
---    6. Profiles
---    7. ProfileLanguages
+--  Everything runs in one transaction: on any error nothing changes.
+--  Back up an existing database first:
+--    pg_dump -U postgres myonlineresume > backup.sql
+--  Run:
+--    psql -U postgres -d myonlineresume -v ON_ERROR_STOP=1 -f COMPLETE_DEPLOYMENT_SCRIPT.sql
 -- ============================================================
 
--- ------------------------------------------------------------
---  STEP 1 - CREATE DATABASE (Run as superuser)
---  Uncomment and run this section ONCE, then connect to DB
--- ------------------------------------------------------------
--- CREATE DATABASE myonlineresume
---     ENCODING  'UTF8'
---     LC_COLLATE = 'en_US.UTF-8'
---     LC_CTYPE   = 'en_US.UTF-8'
---     TEMPLATE   = template0;
---
--- \c myonlineresume
-
+BEGIN;
 
 -- ============================================================
---  TABLE 1: Users
+--  DICTIONARIES
+-- ============================================================
+CREATE TABLE IF NOT EXISTS "LanguageDicts" (
+    "Id"       SMALLSERIAL PRIMARY KEY,
+    "Language" VARCHAR(50) NOT NULL UNIQUE
+);
+INSERT INTO "LanguageDicts" ("Language") VALUES
+    ('Armenian'), ('English'), ('French'), ('Russian'), ('German'), ('Spanish')
+ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS "LanguageLevelDict" (
+    "Id"    SMALLSERIAL PRIMARY KEY,
+    "Level" VARCHAR(50) NOT NULL UNIQUE
+);
+INSERT INTO "LanguageLevelDict" ("Level") VALUES
+    ('Elementary'), ('Conversational'), ('Working Proficiency'), ('Fluent'), ('Native')
+ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS "SkillsLevelDict" (
+    "Id"    SMALLSERIAL PRIMARY KEY,
+    "Level" VARCHAR(50) NOT NULL UNIQUE
+);
+INSERT INTO "SkillsLevelDict" ("Level") VALUES
+    ('Beginner'), ('Intermediate'), ('Advanced'), ('Expert')
+ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS "Grades" (
+    "Id"   SMALLINT PRIMARY KEY,   -- also the display order
+    "Name" VARCHAR(50) NOT NULL UNIQUE
+);
+INSERT INTO "Grades" ("Id", "Name") VALUES
+    (1, 'Intern / Trainee'), (2, 'Junior'), (3, 'Middle'), (4, 'Senior'),
+    (5, 'Lead'), (6, 'Manager'), (7, 'Director / Executive')
+ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS "Industries" (
+    "Id"   SMALLSERIAL PRIMARY KEY,
+    "Name" VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS "Occupations" (
+    "Id"         SMALLSERIAL PRIMARY KEY,
+    "IndustryId" SMALLINT NOT NULL REFERENCES "Industries"("Id"),
+    "Name"       VARCHAR(100) NOT NULL UNIQUE
+);
+
+INSERT INTO "Industries" ("Name") VALUES
+    ('Information Technology'), ('Design & Creative'), ('Finance & Accounting'),
+    ('Marketing & Sales'), ('Human Resources & Administration'), ('Healthcare'),
+    ('Education'), ('Engineering & Construction'), ('Hospitality & Tourism'),
+    ('Law'), ('Logistics & Manufacturing'), ('Other')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO "Occupations" ("IndustryId", "Name")
+SELECT i."Id", v.occupation
+FROM (VALUES
+    ('Information Technology', 'Software Developer'),
+    ('Information Technology', 'QA Engineer'),
+    ('Information Technology', 'DevOps Engineer'),
+    ('Information Technology', 'Data Analyst'),
+    ('Information Technology', 'System Administrator'),
+    ('Information Technology', 'Product Manager'),
+    ('Information Technology', 'Project Manager'),
+    ('Design & Creative', 'UI/UX Designer'),
+    ('Design & Creative', 'Graphic Designer'),
+    ('Design & Creative', 'Content Writer'),
+    ('Finance & Accounting', 'Accountant'),
+    ('Finance & Accounting', 'Financial Analyst'),
+    ('Finance & Accounting', 'Auditor'),
+    ('Marketing & Sales', 'Marketing Specialist'),
+    ('Marketing & Sales', 'Sales Specialist'),
+    ('Marketing & Sales', 'Customer Support Specialist'),
+    ('Human Resources & Administration', 'HR Specialist'),
+    ('Human Resources & Administration', 'Office Administrator'),
+    ('Healthcare', 'Doctor'),
+    ('Healthcare', 'Nurse'),
+    ('Healthcare', 'Pharmacist'),
+    ('Education', 'Teacher'),
+    ('Education', 'University Lecturer'),
+    ('Engineering & Construction', 'Civil Engineer'),
+    ('Engineering & Construction', 'Mechanical Engineer'),
+    ('Engineering & Construction', 'Electrical Engineer'),
+    ('Engineering & Construction', 'Architect'),
+    ('Hospitality & Tourism', 'Chef'),
+    ('Hospitality & Tourism', 'Hotel / Restaurant Staff'),
+    ('Hospitality & Tourism', 'Tour Guide'),
+    ('Law', 'Lawyer'),
+    ('Logistics & Manufacturing', 'Logistics Specialist'),
+    ('Logistics & Manufacturing', 'Driver'),
+    ('Logistics & Manufacturing', 'Production Worker'),
+    ('Other', 'Other')
+) AS v(industry, occupation)
+JOIN "Industries" i ON i."Name" = v.industry
+ON CONFLICT DO NOTHING;
+
+-- ============================================================
+--  USERS
 -- ============================================================
 CREATE TABLE IF NOT EXISTS "Users" (
     "Id"        SERIAL        PRIMARY KEY,
@@ -42,232 +124,213 @@ CREATE TABLE IF NOT EXISTS "Users" (
     "Address"   VARCHAR(300),
     "IsActive"  BOOLEAN       NOT NULL DEFAULT TRUE
 );
+ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "Username" VARCHAR(254);
+ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "Role" VARCHAR(10) NOT NULL DEFAULT 'candidate';
 
--- Add unique constraints
+-- Normalise existing rows; v3 users sign in with their email as username
+UPDATE "Users" SET "Email" = lower(trim("Email")) WHERE "Email" <> lower(trim("Email"));
+UPDATE "Users" SET "Phone" = regexp_replace("Phone", '[^0-9+]', '', 'g') WHERE "Phone" ~ '[^0-9+]';
+UPDATE "Users" SET "Username" = "Email" WHERE "Username" IS NULL;
+
+ALTER TABLE "Users" ALTER COLUMN "Username" SET NOT NULL;
+ALTER TABLE "Users" ALTER COLUMN "Role" DROP DEFAULT;
+
 ALTER TABLE "Users" DROP CONSTRAINT IF EXISTS "Users_Email_key";
-ALTER TABLE "Users" ADD CONSTRAINT "Users_Email_key" UNIQUE ("Email");
-
+ALTER TABLE "Users" ADD  CONSTRAINT "Users_Email_key" UNIQUE ("Email");
 ALTER TABLE "Users" DROP CONSTRAINT IF EXISTS "Users_Phone_key";
-ALTER TABLE "Users" ADD CONSTRAINT "Users_Phone_key" UNIQUE ("Phone");
+ALTER TABLE "Users" ADD  CONSTRAINT "Users_Phone_key" UNIQUE ("Phone");
+ALTER TABLE "Users" DROP CONSTRAINT IF EXISTS "Users_Username_key";
+ALTER TABLE "Users" ADD  CONSTRAINT "Users_Username_key" UNIQUE ("Username");
+ALTER TABLE "Users" DROP CONSTRAINT IF EXISTS "Users_Role_check";
+ALTER TABLE "Users" ADD  CONSTRAINT "Users_Role_check" CHECK ("Role" IN ('candidate', 'recruiter'));
+CREATE INDEX IF NOT EXISTS idx_users_isactive ON "Users" ("IsActive");
 
-COMMENT ON TABLE  "Users"             IS 'Registered users of myonlineresume.am';
-COMMENT ON COLUMN "Users"."Phone"     IS 'International format, e.g. +374 55555555 - UNIQUE';
-COMMENT ON COLUMN "Users"."Email"     IS 'RFC 5321 - max 254 chars - UNIQUE';
-COMMENT ON COLUMN "Users"."Address"   IS 'User physical address (max 300 chars)';
-COMMENT ON COLUMN "Users"."IsActive"  IS 'FALSE when user deactivates or subscription lapses';
+COMMENT ON COLUMN "Users"."Phone"    IS 'E.164, e.g. +37455123456 - UNIQUE';
+COMMENT ON COLUMN "Users"."Username" IS 'Lower case alphanumeric, or the user''s own email';
 
+-- Occupation and grade are required by the application. They stay nullable
+-- here because users migrated from v3 have not chosen them yet.
+CREATE TABLE IF NOT EXISTS "Candidates" (
+    "UserId"        INT PRIMARY KEY REFERENCES "Users"("Id") ON DELETE CASCADE,
+    "OccupationId"  SMALLINT REFERENCES "Occupations"("Id"),
+    "GradeId"       SMALLINT REFERENCES "Grades"("Id"),
+    "BirthDate"     DATE,
+    "Gender"        VARCHAR(10) CHECK ("Gender" IN ('male', 'female', 'other')),
+    "MaritalStatus" VARCHAR(10) CHECK ("MaritalStatus" IN ('single', 'married', 'divorced', 'widowed'))
+);
+CREATE INDEX IF NOT EXISTS idx_candidates_occupation ON "Candidates" ("OccupationId");
+
+CREATE TABLE IF NOT EXISTS "Recruiters" (
+    "UserId"  INT PRIMARY KEY REFERENCES "Users"("Id") ON DELETE CASCADE,
+    "Company" VARCHAR(200)
+);
+
+INSERT INTO "Candidates" ("UserId")
+SELECT "Id" FROM "Users" WHERE "Role" = 'candidate'
+ON CONFLICT DO NOTHING;
 
 -- ============================================================
---  TABLE 2: Secret (Password Storage)
+--  PASSWORDS, SESSIONS, RESET LIMIT
 -- ============================================================
 CREATE TABLE IF NOT EXISTS "Secret" (
     "Id"        SERIAL       PRIMARY KEY,
-    "UserId"    INT          NOT NULL UNIQUE
-                             REFERENCES "Users"("Id")
-                             ON DELETE CASCADE,
+    "UserId"    INT          NOT NULL UNIQUE REFERENCES "Users"("Id") ON DELETE CASCADE,
     "PassHash"  VARCHAR(255) NOT NULL,
     "CreatedAt" TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "UpdatedAt" TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE "Secret" ADD COLUMN IF NOT EXISTS "TempPassHash" VARCHAR(255);
+ALTER TABLE "Secret" ADD COLUMN IF NOT EXISTS "TempExpiresAt" TIMESTAMPTZ;
+COMMENT ON COLUMN "Secret"."TempPassHash" IS 'Single-use temporary password; cleared when used';
+DROP INDEX IF EXISTS idx_secret_userid;  -- duplicates the UNIQUE index
 
-COMMENT ON TABLE  "Secret"            IS 'Stores bcrypt password hashes for users';
-COMMENT ON COLUMN "Secret"."PassHash" IS 'bcrypt hash of user password (60 chars)';
-
--- Index for fast user lookup
-CREATE INDEX IF NOT EXISTS idx_secret_userid ON "Secret" ("UserId");
-
--- Trigger to update UpdatedAt timestamp
-CREATE OR REPLACE FUNCTION update_secret_timestamp()
-RETURNS TRIGGER AS $$
+CREATE OR REPLACE FUNCTION update_secret_timestamp() RETURNS TRIGGER AS $$
 BEGIN
     NEW."UpdatedAt" = CURRENT_TIMESTAMP;
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
-
 DROP TRIGGER IF EXISTS trigger_update_secret_timestamp ON "Secret";
-CREATE TRIGGER trigger_update_secret_timestamp
-    BEFORE UPDATE ON "Secret"
-    FOR EACH ROW
-    EXECUTE FUNCTION update_secret_timestamp();
+CREATE TRIGGER trigger_update_secret_timestamp BEFORE UPDATE ON "Secret"
+    FOR EACH ROW EXECUTE FUNCTION update_secret_timestamp();
 
-
--- ============================================================
---  TABLE 3: LanguageDicts (Lookup - Available Languages)
--- ============================================================
-CREATE TABLE IF NOT EXISTS "LanguageDicts" (
-    "Id"       SMALLSERIAL   PRIMARY KEY,
-    "Language" VARCHAR(50)   NOT NULL UNIQUE
+CREATE TABLE IF NOT EXISTS "Sessions" (
+    "TokenHash"          CHAR(64) PRIMARY KEY,   -- SHA-256 of the cookie token
+    "UserId"             INT NOT NULL REFERENCES "Users"("Id") ON DELETE CASCADE,
+    "MustChangePassword" BOOLEAN NOT NULL DEFAULT FALSE,
+    "ExpiresAt"          TIMESTAMPTZ NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_sessions_userid ON "Sessions" ("UserId");
 
-COMMENT ON TABLE "LanguageDicts" IS 'Dictionary of available languages';
-
-INSERT INTO "LanguageDicts" ("Language") VALUES
-    ('Armenian'),
-    ('English'),
-    ('French'),
-    ('Russian'),
-    ('German'),
-    ('Spanish')
-ON CONFLICT ("Language") DO NOTHING;
-
-
--- ============================================================
---  TABLE 4: LanguageLevelDict (Lookup - Proficiency Levels)
--- ============================================================
-CREATE TABLE IF NOT EXISTS "LanguageLevelDict" (
-    "Id"    SMALLSERIAL   PRIMARY KEY,
-    "Level" VARCHAR(50)   NOT NULL UNIQUE
+-- Keyed by email, whether or not an account exists, so the limit
+-- does not reveal which addresses are registered.
+CREATE TABLE IF NOT EXISTS "PasswordResetRequests" (
+    "Id"          SERIAL PRIMARY KEY,
+    "Email"       VARCHAR(254) NOT NULL,
+    "RequestedAt" TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-
-COMMENT ON TABLE "LanguageLevelDict" IS 'Dictionary of language proficiency levels';
-
-INSERT INTO "LanguageLevelDict" ("Level") VALUES
-    ('Elementary'),
-    ('Conversational'),
-    ('Working Proficiency'),
-    ('Fluent'),
-    ('Native')
-ON CONFLICT ("Level") DO NOTHING;
-
+CREATE INDEX IF NOT EXISTS idx_resetrequests_email ON "PasswordResetRequests" ("Email", "RequestedAt");
 
 -- ============================================================
---  TABLE 5: SkillsLevelDict (Lookup - Skill Proficiency)
+--  RESUMES (up to 3 per candidate, enforced by the application)
 -- ============================================================
-CREATE TABLE IF NOT EXISTS "SkillsLevelDict" (
-    "Id"    SMALLSERIAL   PRIMARY KEY,
-    "Level" VARCHAR(50)   NOT NULL UNIQUE
-);
-
-COMMENT ON TABLE "SkillsLevelDict" IS 'Dictionary of skill proficiency levels';
-
--- Ordered 1=Beginner to 4=Expert
-INSERT INTO "SkillsLevelDict" ("Level") VALUES
-    ('Beginner'),
-    ('Intermediate'),
-    ('Advanced'),
-    ('Expert')
-ON CONFLICT ("Level") DO NOTHING;
-
-
--- ============================================================
---  TABLE 6: Profiles (User Resume/Portfolio)
--- ============================================================
-CREATE TABLE IF NOT EXISTS "Profiles" (
-    "UserId"       INT           PRIMARY KEY
-                                 REFERENCES "Users"("Id")
-                                 ON DELETE CASCADE,
-    "UserUrl"      VARCHAR(100)  NOT NULL UNIQUE,
+CREATE TABLE IF NOT EXISTS "Resumes" (
+    "Id"           SERIAL PRIMARY KEY,
+    "UserId"       INT NOT NULL REFERENCES "Users"("Id") ON DELETE CASCADE,
+    "Title"        VARCHAR(150) NOT NULL,
+    "Slug"         VARCHAR(250) NOT NULL UNIQUE,
+    "OccupationId" SMALLINT REFERENCES "Occupations"("Id"),
+    "Visibility"   VARCHAR(10) NOT NULL DEFAULT 'private'
+                   CHECK ("Visibility" IN ('private', 'link', 'public')),
     "Summary"      TEXT,
-    "Experience"   JSONB,
-    "Education"    JSONB,
-    "Skills"       JSONB,
+    "Experience"   JSONB NOT NULL DEFAULT '[]',
+    "Education"    JSONB NOT NULL DEFAULT '[]',
+    "Skills"       JSONB NOT NULL DEFAULT '[]',
     "Certificates" TEXT,
-    "Hobbies"      TEXT
+    "Hobbies"      TEXT,
+    "UpdatedAt"    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_resumes_userid ON "Resumes" ("UserId");
+CREATE INDEX IF NOT EXISTS idx_resumes_public ON "Resumes" ("OccupationId") WHERE "Visibility" = 'public';
+COMMENT ON COLUMN "Resumes"."Visibility" IS 'private: owner only; link: anyone with the URL; public: also listed';
+
+CREATE TABLE IF NOT EXISTS "ResumeLanguages" (
+    "ResumeId"   INT NOT NULL REFERENCES "Resumes"("Id") ON DELETE CASCADE,
+    "LanguageId" SMALLINT NOT NULL REFERENCES "LanguageDicts"("Id"),
+    "LevelId"    SMALLINT NOT NULL REFERENCES "LanguageLevelDict"("Id"),
+    PRIMARY KEY ("ResumeId", "LanguageId")
 );
 
-COMMENT ON TABLE  "Profiles"              IS 'Public resume/portfolio profile for each user';
-COMMENT ON COLUMN "Profiles"."UserUrl"    IS 'URL slug, e.g. john-doe-123-abc';
-COMMENT ON COLUMN "Profiles"."Summary"    IS 'Professional summary/bio';
-COMMENT ON COLUMN "Profiles"."Experience" IS 'JSONB array: [{Number, Role, Company, StartFrom, Till, Responsibilities[]}]';
-COMMENT ON COLUMN "Profiles"."Education"  IS 'JSONB array: [{From, Till, EducInstitution, Place, Occupation}]';
-COMMENT ON COLUMN "Profiles"."Skills"     IS 'JSONB array: [{SkillName: SkillsLevelDict.Id}]';
-COMMENT ON COLUMN "Profiles"."Certificates" IS 'Newline-separated list of certificates';
-COMMENT ON COLUMN "Profiles"."Hobbies"    IS 'User hobbies and interests';
-
-
--- ============================================================
---  TABLE 7: ProfileLanguages (Junction Table)
--- ============================================================
-CREATE TABLE IF NOT EXISTS "ProfileLanguages" (
-    "Id"         SERIAL      PRIMARY KEY,
-    "UserId"     INT         NOT NULL
-                             REFERENCES "Profiles"("UserId")
-                             ON DELETE CASCADE,
-    "LanguageId" SMALLINT    NOT NULL
-                             REFERENCES "LanguageDicts"("Id")
-                             ON DELETE RESTRICT,
-    "LevelId"    SMALLINT    NOT NULL
-                             REFERENCES "LanguageLevelDict"("Id")
-                             ON DELETE RESTRICT,
-    UNIQUE ("UserId", "LanguageId")
-);
-
-COMMENT ON TABLE  "ProfileLanguages"              IS 'Many-to-many: profile <-> languages with proficiency levels';
-COMMENT ON COLUMN "ProfileLanguages"."LanguageId" IS 'FK -> LanguageDicts.Id';
-COMMENT ON COLUMN "ProfileLanguages"."LevelId"    IS 'FK -> LanguageLevelDict.Id';
-
-
--- ============================================================
---  INDEXES
--- ============================================================
-
--- GIN indexes for fast querying inside JSONB columns
-CREATE INDEX IF NOT EXISTS idx_profiles_experience
-    ON "Profiles" USING GIN ("Experience");
-
-CREATE INDEX IF NOT EXISTS idx_profiles_education
-    ON "Profiles" USING GIN ("Education");
-
-CREATE INDEX IF NOT EXISTS idx_profiles_skills
-    ON "Profiles" USING GIN ("Skills");
-
--- Fast lookup of profile by URL slug
-CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_userurl
-    ON "Profiles" ("UserUrl");
-
--- Fast lookup of active users
-CREATE INDEX IF NOT EXISTS idx_users_isactive
-    ON "Users" ("IsActive");
-
--- Fast lookup of all languages for a given profile
-CREATE INDEX IF NOT EXISTS idx_profilelanguages_userid
-    ON "ProfileLanguages" ("UserId");
-
-
--- ============================================================
---  VERIFICATION QUERIES
--- ============================================================
-
--- Display table row counts
-SELECT 'Users'              AS table_name, COUNT(*) AS row_count FROM "Users"
-UNION ALL
-SELECT 'Secret',                           COUNT(*) FROM "Secret"
-UNION ALL
-SELECT 'Profiles',                         COUNT(*) FROM "Profiles"
-UNION ALL
-SELECT 'ProfileLanguages',                 COUNT(*) FROM "ProfileLanguages"
-UNION ALL
-SELECT 'LanguageDicts',                    COUNT(*) FROM "LanguageDicts"
-UNION ALL
-SELECT 'LanguageLevelDict',                COUNT(*) FROM "LanguageLevelDict"
-UNION ALL
-SELECT 'SkillsLevelDict',                  COUNT(*) FROM "SkillsLevelDict"
-ORDER BY table_name;
-
-
--- ============================================================
---  DEPLOYMENT COMPLETE
--- ============================================================
-DO $$ 
+-- v3 upgrade: keep old URLs working ('link'), but do not list anyone publicly
+-- who has not asked for it.
+DO $$
+DECLARE
+    old_count INT;
+    new_count INT;
 BEGIN
-    RAISE NOTICE '';
-    RAISE NOTICE '================================================';
-    RAISE NOTICE 'Database deployment completed successfully!';
-    RAISE NOTICE '================================================';
-    RAISE NOTICE '';
-    RAISE NOTICE 'Tables created:';
-    RAISE NOTICE '  1. Users (with unique Email and Phone)';
-    RAISE NOTICE '  2. Secret (password storage)';
-    RAISE NOTICE '  3. LanguageDicts (6 languages)';
-    RAISE NOTICE '  4. LanguageLevelDict (5 levels)';
-    RAISE NOTICE '  5. SkillsLevelDict (4 levels)';
-    RAISE NOTICE '  6. Profiles (resume data)';
-    RAISE NOTICE '  7. ProfileLanguages (user languages)';
-    RAISE NOTICE '';
-    RAISE NOTICE 'Indexes created: 6';
-    RAISE NOTICE 'Constraints: Email UNIQUE, Phone UNIQUE';
-    RAISE NOTICE '';
-    RAISE NOTICE 'Database is ready for production use!';
-    RAISE NOTICE '================================================';
+    IF to_regclass('"Profiles"') IS NULL THEN
+        RETURN;
+    END IF;
+
+    INSERT INTO "Resumes" ("UserId", "Title", "Slug", "Visibility", "Summary",
+                           "Experience", "Education", "Skills", "Certificates", "Hobbies")
+    SELECT "UserId", 'My Resume', "UserUrl", 'link', "Summary",
+           COALESCE("Experience", '[]'), COALESCE("Education", '[]'),
+           COALESCE("Skills", '[]'), "Certificates", "Hobbies"
+    FROM "Profiles";
+    GET DIAGNOSTICS new_count = ROW_COUNT;
+    SELECT count(*) INTO old_count FROM "Profiles";
+    IF old_count <> new_count THEN
+        RAISE EXCEPTION 'Profiles migration mismatch: % of %', new_count, old_count;
+    END IF;
+
+    INSERT INTO "ResumeLanguages" ("ResumeId", "LanguageId", "LevelId")
+    SELECT r."Id", pl."LanguageId", pl."LevelId"
+    FROM "ProfileLanguages" pl
+    JOIN "Profiles" p ON p."UserId" = pl."UserId"
+    JOIN "Resumes" r ON r."Slug" = p."UserUrl";
+
+    DROP TABLE "ProfileLanguages";
+    DROP TABLE "Profiles";
+    RAISE NOTICE 'Migrated % profile(s) to resumes', new_count;
 END $$;
+
+-- Months of work across a candidate's public resumes.
+-- Overlapping jobs, and the same job on several resumes, count once.
+CREATE OR REPLACE FUNCTION candidate_experience_months(p_user_id INT) RETURNS INT AS $$
+    SELECT COALESCE(SUM(
+        (EXTRACT(YEAR FROM upper(m)) - EXTRACT(YEAR FROM lower(m))) * 12
+        + EXTRACT(MONTH FROM upper(m)) - EXTRACT(MONTH FROM lower(m))), 0)::INT
+    FROM (
+        SELECT unnest(range_agg(daterange(s, e))) AS m
+        FROM (
+            SELECT
+                CASE WHEN x->>'StartFrom' ~ '^(0[1-9]|1[0-2])\.(19|20)[0-9]{2}$'
+                     THEN to_date(x->>'StartFrom', 'MM.YYYY') END AS s,
+                CASE WHEN COALESCE(x->>'Till', '') = ''
+                     THEN (date_trunc('month', CURRENT_DATE) + INTERVAL '1 month')::DATE
+                     WHEN x->>'Till' ~ '^(0[1-9]|1[0-2])\.(19|20)[0-9]{2}$'
+                     THEN (to_date(x->>'Till', 'MM.YYYY') + INTERVAL '1 month')::DATE END AS e
+            FROM "Resumes" r
+            CROSS JOIN LATERAL jsonb_array_elements(
+                CASE WHEN jsonb_typeof(r."Experience") = 'array' THEN r."Experience" ELSE '[]' END) x
+            WHERE r."UserId" = p_user_id AND r."Visibility" = 'public'
+        ) d
+        WHERE s < e
+    ) ranges
+$$ LANGUAGE sql STABLE;
+
+-- ============================================================
+--  JOB APPLICATIONS
+-- ============================================================
+-- Vacancies come live from external job boards. What a candidate marks as
+-- applied is stored here, because postings expire.
+
+-- Remove the internal job table of early v4 databases, only if it is unused
+DO $$
+DECLARE
+    has_rows BOOLEAN;
+BEGIN
+    IF to_regclass('"Jobs"') IS NULL THEN
+        RETURN;
+    END IF;
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM "JobApplications")' INTO has_rows;
+    IF has_rows THEN
+        RAISE EXCEPTION 'JobApplications contains data from the old job module; export or delete it first';
+    END IF;
+    DROP TABLE "JobApplications";
+    DROP TABLE "Jobs";
+END $$;
+
+CREATE TABLE IF NOT EXISTS "JobApplications" (
+    "UserId"    INT NOT NULL REFERENCES "Users"("Id") ON DELETE CASCADE,
+    "Url"       VARCHAR(600) NOT NULL CHECK ("Url" ~* '^https://'),
+    "Title"     VARCHAR(200) NOT NULL,
+    "Company"   VARCHAR(200) NOT NULL,
+    "Location"  VARCHAR(200) NOT NULL,
+    "Source"    VARCHAR(50)  NOT NULL,
+    "AppliedAt" TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    PRIMARY KEY ("UserId", "Url")
+);
+
+COMMIT;

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import SignUpForm from "@/components/forms/SignUpForm";
+import { getGrades, getOccupations } from "@/lib/dictionaries";
 
 export const metadata: Metadata = {
   title: "Sign Up — MyOnlineResume.am",
@@ -10,11 +11,13 @@ export const metadata: Metadata = {
 
 const perks = [
   "Free resume builder — no credit card needed",
-  "Public profile URL at myonlineresume.am/you",
-  "Export your resume as PDF",
+  "Save up to 3 resumes, each with its own link",
+  "Find jobs, or find the right candidates",
 ];
 
-export default function SignUpPage() {
+export default async function SignUpPage() {
+  const [occupations, grades] = await Promise.all([getOccupations(), getGrades()]);
+
   return (
     <>
       <Navbar />
@@ -53,7 +56,7 @@ export default function SignUpPage() {
               <h1 className="font-serif text-3xl tracking-tight mb-1">Create your account</h1>
             </div>
 
-            <SignUpForm />
+            <SignUpForm occupations={occupations} grades={grades} />
 
             <p className="text-center text-sm text-[var(--txt2)] mt-6">
               Already have an account?{" "}
