@@ -36,7 +36,6 @@ export async function GET() {
         status: 'unhealthy',
         database: {
           connected: false,
-          error: error instanceof Error ? error.message : 'Unknown error',
         },
       },
       { status: 503 }
