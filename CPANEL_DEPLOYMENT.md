@@ -7,30 +7,18 @@
 
 ## Deployment Steps
 
-### 1. Build Application Locally
-```bash
-npm run build
-```
+### 1. Create the package
+    npm run deploy:package
 
-### 2. Create Deployment Package
-After build completes, package these files:
-- `.next/standalone/myonlineresume/*` (all contents)
-- `public/` folder
-- `.next/static/` folder
+This builds the app and creates `myonlineresume-cpanel.zip`. Do not zip `.next/standalone`
+by hand: it contains links to your computer and Windows binaries.
 
-### 3. Upload to cPanel
-1. Upload and extract files to `/home/username/myonlineresume.am/`
-2. **IMPORTANT:** Create `_next` folder and copy `.next/static/` into it:
-   ```
-   /myonlineresume.am/
-   ├── .next/           (server files)
-   │   └── static/
-   ├── _next/           (browser static files - REQUIRED!)
-   │   └── static/      (copy from .next/static/)
-   ├── public/
-   ├── server.js
-   └── package.json
-   ```
+### 2. Prepare the database
+Back up the database, then run `DB/COMPLETE_DEPLOYMENT_SCRIPT.sql` in it.
+
+### 3. Upload
+Upload and extract the zip into the application root. Delete the old `.next` folder first.
+Keep the application root outside the public web folder, and never upload `.env.local`.
 
 ### 4. Configure Node.js App
 1. Go to cPanel → Setup Node.js App
@@ -59,19 +47,6 @@ SMTP_PASS=your_smtp_password
 NEXT_PUBLIC_BASE_URL=https://yourdomain.com
 NODE_ENV=production
 ```
-
-## Critical: _next Folder
-
-**Why it's needed:**
-- Next.js generates URLs like `/_next/static/...` (with underscore)
-- Standalone build creates `.next/static/` (with dot)
-- Browsers look for `/_next/` but files are in `/.next/`
-- Solution: Copy `.next/static/` to `_next/static/`
-
-**For Future Updates:**
-After each `npm run build`, remember to:
-1. Copy `.next/static/` to `_next/static/` on the server
-2. Or include this in your deployment script
 
 ## Troubleshooting
 

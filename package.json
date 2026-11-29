@@ -8,7 +8,7 @@
     "start": "NODE_ENV=production node server.js",
     "lint": "eslint",
     "mail:check": "node scripts/check-mail.mjs",
-    "deploy:package": "node deploy-package.js"
+    "deploy:package": "node scripts/deploy-package.mjs"
   },
   "dependencies": {
     "@types/bcryptjs": "^2.4.6",
