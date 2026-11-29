@@ -47,7 +47,7 @@ for (const link of existsSync(links) ? readdirSync(links) : []) {
 }
 
 // Maintenance commands for the host
-for (const file of ["scripts/setup-db.mjs", "scripts/check-mail.mjs", "DB/COMPLETE_DEPLOYMENT_SCRIPT.sql"]) {
+for (const file of ["scripts/setup-db.mjs", "scripts/check-mail.mjs", "scripts/fix-permissions.mjs", "DB/COMPLETE_DEPLOYMENT_SCRIPT.sql"]) {
   cpSync(file, join(OUT, file));
 }
 
@@ -60,7 +60,11 @@ writeFileSync(
       name,
       version,
       private: true,
-      scripts: { "db:setup": scripts["db:setup"], "mail:check": scripts["mail:check"] },
+      scripts: {
+        postinstall: "node scripts/fix-permissions.mjs",
+        "db:setup": scripts["db:setup"],
+        "mail:check": scripts["mail:check"],
+      },
       dependencies: runtime,
       engines,
     }, null, 2)
