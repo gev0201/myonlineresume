@@ -1,7 +1,8 @@
-// Runs after "npm install" on the host: a zip created on Windows extracts with
+// Runs with "db:setup" on the host: a zip created on Windows extracts with
 // world-writable permissions. Sets folders to 755 and files to 644.
 import { chmodSync, lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const SKIP = new Set(["node_modules", "tmp"]);
 let changed = 0;
@@ -23,6 +24,7 @@ function fix(path, isRoot = false) {
 }
 
 if (process.platform !== "win32") {
-  fix(process.cwd(), true);
+  // The host may start scripts from another folder, so use this file's location
+  fix(fileURLToPath(new URL("..", import.meta.url)), true);
   console.log(`Permissions corrected: ${changed}`);
 }

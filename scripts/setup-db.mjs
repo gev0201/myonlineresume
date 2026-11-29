@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import nextEnv from "@next/env";
 import pg from "pg";
+import "./fix-permissions.mjs";
 
 nextEnv.loadEnvConfig(process.cwd(), process.env.NODE_ENV !== "production");
 const { DATABASE_HOST, DATABASE_PORT, DATABASE_NAME, DATABASE_USER, DATABASE_PASSWORD } = process.env;

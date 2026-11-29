@@ -61,7 +61,6 @@ writeFileSync(
       version,
       private: true,
       scripts: {
-        postinstall: "node scripts/fix-permissions.mjs",
         "db:setup": scripts["db:setup"],
         "mail:check": scripts["mail:check"],
       },
