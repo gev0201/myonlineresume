@@ -46,12 +46,24 @@ for (const link of existsSync(links) ? readdirSync(links) : []) {
   );
 }
 
+// Maintenance commands for the host
+for (const file of ["scripts/setup-db.mjs", "scripts/check-mail.mjs", "DB/COMPLETE_DEPLOYMENT_SCRIPT.sql"]) {
+  cpSync(file, join(OUT, file));
+}
+
 // Only what the server needs, with the versions from the lockfile
-const { name, version, dependencies, engines } = JSON.parse(readFileSync("package.json", "utf8"));
+const { name, version, scripts, dependencies, engines } = JSON.parse(readFileSync("package.json", "utf8"));
 const runtime = Object.fromEntries(Object.entries(dependencies).filter(([d]) => !d.startsWith("@types/")));
 writeFileSync(
   join(OUT, "package.json"),
-  JSON.stringify({ name, version, private: true, dependencies: runtime, engines }, null, 2)
+  JSON.stringify({
+      name,
+      version,
+      private: true,
+      scripts: { "db:setup": scripts["db:setup"], "mail:check": scripts["mail:check"] },
+      dependencies: runtime,
+      engines,
+    }, null, 2)
 );
 cpSync("package-lock.json", join(OUT, "package-lock.json"));
 npm(["install", "--package-lock-only", "--no-audit", "--no-fund"], OUT);

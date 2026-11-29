@@ -8,6 +8,7 @@
     "start": "NODE_ENV=production node server.js",
     "lint": "eslint",
     "mail:check": "node scripts/check-mail.mjs",
+    "db:setup": "node scripts/setup-db.mjs",
     "deploy:package": "node scripts/deploy-package.mjs"
   },
   "dependencies": {

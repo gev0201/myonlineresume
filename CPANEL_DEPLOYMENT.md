@@ -14,7 +14,8 @@ This builds the app and creates `myonlineresume-cpanel.zip`. Do not zip `.next/s
 by hand: it contains links to your computer and Windows binaries.
 
 ### 2. Prepare the database
-Back up the database, then run `DB/COMPLETE_DEPLOYMENT_SCRIPT.sql` in it.
+Back up the database if it has data. After step 4, run the `db:setup` script on the
+Node.js app page ("Run JS script"). It creates or upgrades the tables. PostgreSQL 13+.
 
 ### 3. Upload
 Upload and extract the zip into the application root. Delete the old `.next` folder first.

@@ -1,6 +1,6 @@
 -- ============================================================
 --  myonlineresume.am - COMPLETE DEPLOYMENT SCRIPT
---  PostgreSQL 17 - Version 4.0
+--  PostgreSQL 13 or newer - Version 4.0
 -- ============================================================
 --  Works for BOTH cases and is safe to re-run:
 --    * fresh database  : creates everything
@@ -278,26 +278,29 @@ END $$;
 -- Months of work across a candidate's public resumes.
 -- Overlapping jobs, and the same job on several resumes, count once.
 CREATE OR REPLACE FUNCTION candidate_experience_months(p_user_id INT) RETURNS INT AS $$
-    SELECT COALESCE(SUM(
-        (EXTRACT(YEAR FROM upper(m)) - EXTRACT(YEAR FROM lower(m))) * 12
-        + EXTRACT(MONTH FROM upper(m)) - EXTRACT(MONTH FROM lower(m))), 0)::INT
-    FROM (
-        SELECT unnest(range_agg(daterange(s, e))) AS m
-        FROM (
-            SELECT
-                CASE WHEN x->>'StartFrom' ~ '^(0[1-9]|1[0-2])\.(19|20)[0-9]{2}$'
-                     THEN to_date(x->>'StartFrom', 'MM.YYYY') END AS s,
-                CASE WHEN COALESCE(x->>'Till', '') = ''
-                     THEN (date_trunc('month', CURRENT_DATE) + INTERVAL '1 month')::DATE
-                     WHEN x->>'Till' ~ '^(0[1-9]|1[0-2])\.(19|20)[0-9]{2}$'
-                     THEN (to_date(x->>'Till', 'MM.YYYY') + INTERVAL '1 month')::DATE END AS e
-            FROM "Resumes" r
-            CROSS JOIN LATERAL jsonb_array_elements(
-                CASE WHEN jsonb_typeof(r."Experience") = 'array' THEN r."Experience" ELSE '[]' END) x
-            WHERE r."UserId" = p_user_id AND r."Visibility" = 'public'
-        ) d
+    WITH jobs AS (
+        -- Months are numbered from year 0; e is the month after the last one worked
+        SELECT
+            CASE WHEN x->>'StartFrom' ~ '^(0[1-9]|1[0-2])\.(19|20)[0-9]{2}$'
+                 THEN right(x->>'StartFrom', 4)::INT * 12 + left(x->>'StartFrom', 2)::INT END AS s,
+            CASE WHEN COALESCE(x->>'Till', '') = ''
+                 THEN EXTRACT(YEAR FROM CURRENT_DATE)::INT * 12 + EXTRACT(MONTH FROM CURRENT_DATE)::INT + 1
+                 WHEN x->>'Till' ~ '^(0[1-9]|1[0-2])\.(19|20)[0-9]{2}$'
+                 THEN right(x->>'Till', 4)::INT * 12 + left(x->>'Till', 2)::INT + 1 END AS e
+        FROM "Resumes" r
+        CROSS JOIN LATERAL jsonb_array_elements(
+            CASE WHEN jsonb_typeof(r."Experience") = 'array' THEN r."Experience" ELSE '[]' END) x
+        WHERE r."UserId" = p_user_id AND r."Visibility" = 'public'
+    ),
+    covered AS (
+        -- Latest end of all jobs that started earlier
+        SELECT s, e, MAX(e) OVER (ORDER BY s, e ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS until
+        FROM jobs
         WHERE s < e
-    ) ranges
+    )
+    -- Count only the months of each job that earlier jobs have not covered
+    SELECT COALESCE(SUM(GREATEST(e - GREATEST(s, COALESCE(until, s)), 0)), 0)::INT
+    FROM covered
 $$ LANGUAGE sql STABLE;
 
 -- ============================================================
