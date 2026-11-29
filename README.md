@@ -1,36 +1,109 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MyOnlineResume.am
 
-## Getting Started
+A web platform where candidates build resumes and search for jobs, and recruiters find candidates.
 
-First, run the development server:
+Live site: https://myonlineresume.am
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Features
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Everyone**
+- Home, About Project, and a directory of public resumes filtered by industry and occupation
+- Registration as a candidate or a recruiter; sign in with username or email
+- Password reset with a single-use temporary password: valid for 24 hours, at most 3 requests in
+  7 days, and a new password must be set after signing in with it
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Candidates**
+- Up to 3 resumes, each private, visible by link, or public
+- Job search: up to 6 keywords; Armenia, Remote, On-site, Worldwide remote
+- A list of jobs marked as applied, including jobs added by hand
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Recruiters**
+- Candidate search by occupation, grade, years of experience, age, gender and marital status.
+  Only candidates with at least one public resume can be found.
 
-## Learn More
+## Technology
 
-To learn more about Next.js, take a look at the following resources:
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, PostgreSQL 13 or newer, Nodemailer.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Run locally
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Requirements: Node.js 22 or newer and PostgreSQL 13 or newer.
 
-## Deploy on Vercel
+1. Install the packages:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+       npm ci
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+2. Create an empty database:
+
+       createdb -U postgres -E UTF8 -T template0 myonlineresume
+
+3. Create `.env.local` in the project root. Git ignores this file; never commit it.
+
+       DATABASE_HOST=localhost
+       DATABASE_PORT=5432
+       DATABASE_NAME=myonlineresume
+       DATABASE_USER=postgres
+       DATABASE_PASSWORD='your database password'
+
+       SMTP_HOST=host28.name.am
+       SMTP_PORT=465
+       SMTP_USER=info@myonlineresume.am
+       SMTP_PASS='your mailbox password'
+
+       NEXT_PUBLIC_BASE_URL=http://localhost:3000
+
+   Keep passwords in single quotes and write `\$` for every `$`. The SMTP settings are only
+   needed to send email.
+
+4. Create the tables:
+
+       npm run db:setup
+
+5. Start the app and open http://localhost:3000:
+
+       npm run dev
+
+If PowerShell blocks `npm`, use `npm.cmd`, for example `npm.cmd run dev`.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run lint` | Check the code style |
+| `npm run db:setup` | Create or upgrade the database; safe to run again |
+| `npm run mail:check` | Test the SMTP settings without sending an email |
+| `npm run deploy:package` | Build `myonlineresume-cpanel.zip` for the host |
+
+`npm start` uses Linux syntax and does not work in the Windows command line.
+
+## Project structure
+
+| Path | Contents |
+|---|---|
+| `app/` | Pages, and API routes in `app/api/` |
+| `components/` | User interface, grouped by feature |
+| `lib/` | Server logic: sessions, validation, accounts, resumes, search |
+| `lib/jobs/` | Job search: sources, job site links, applied jobs |
+| `DB/` | Database script and [database guide](DB/DEPLOYMENT_GUIDE.md) |
+| `scripts/` | Database setup, mail check, deployment package |
+
+## Good to know
+
+- **Access:** use `requireUser` on pages and `requireApiUser` in API routes (`lib/auth.ts`). They
+  check the session, the role and the mandatory password change.
+- **Resume links:** `app/[slug]` serves resumes from the root of the site, so a new page must not
+  use a name that looks like a resume link.
+- **Dictionaries:** occupations, industries, grades and languages are stored in the database and
+  seeded by `DB/COMPLETE_DEPLOYMENT_SCRIPT.sql`.
+- **Job sources:** Himalayas, Jobicy, Remote OK and Arbeitnow. Their terms require showing the
+  source and linking to the original posting. Arbeitnow asks commercial sites to contact them.
+  Armenian job sites are links only (`lib/jobs/sites.ts`).
+- **Next.js version:** read `AGENTS.md` before changing code.
+
+## Deployment
+
+See [HOW_TO_DEPLOY.md](HOW_TO_DEPLOY.md). For the environment variables, see
+[ENV_SETUP_INSTRUCTIONS.md](ENV_SETUP_INSTRUCTIONS.md).
+
