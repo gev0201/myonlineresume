@@ -51,9 +51,9 @@ DATABASE_NAME=your_db_name
 DATABASE_USER=your_db_user
 DATABASE_PASSWORD=your_db_password
 
-SMTP_HOST=mail.yourdomain.com
+SMTP_HOST=host28.name.am
 SMTP_PORT=465
-SMTP_USER=noreply@yourdomain.com
+SMTP_USER=info@myonlineresume.am
 SMTP_PASS=your_smtp_password
 
 NEXT_PUBLIC_BASE_URL=https://yourdomain.com

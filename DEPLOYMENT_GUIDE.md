@@ -85,26 +85,26 @@ Database Password: [from step 2.2]
 1. Go to **Email Accounts**
 2. Click "Create"
 3. Fill in:
-   - Email: `noreply`
+   - Email: `info`
    - Domain: `myonlineresume.am`
    - Password: Generate strong password
    - Storage: 250 MB
 4. Click "Create"
 
 ### 3.2 Get SMTP Settings
-1. Find `noreply@myonlineresume.am` in email list
+1. Find `info@myonlineresume.am` in email list
 2. Click "Connect Devices"
 3. Note the SMTP settings:
    - Host: Usually `mail.myonlineresume.am`
    - Port: 465 (SSL) or 587 (TLS)
-   - Username: `noreply@myonlineresume.am`
+   - Username: `info@myonlineresume.am`
    - Password: [from step 3.1]
 
 **Save these credentials:**
 ```
 SMTP Host: [from step 3.2]
 SMTP Port: 465 or 587
-SMTP User: noreply@myonlineresume.am
+SMTP User: info@myonlineresume.am
 SMTP Password: [from step 3.1]
 ```
 
@@ -161,9 +161,9 @@ DATABASE_NAME=[your database name from Phase 2]
 DATABASE_USER=[your database user from Phase 2]
 DATABASE_PASSWORD=[your database password from Phase 2]
 
-SMTP_HOST=[your SMTP host from Phase 3]
+SMTP_HOST=host28.name.am
 SMTP_PORT=[465 or 587 from Phase 3]
-SMTP_USER=noreply@myonlineresume.am
+SMTP_USER=info@myonlineresume.am
 SMTP_PASS=[your email password from Phase 3]
 
 NEXT_PUBLIC_BASE_URL=https://myonlineresume.am

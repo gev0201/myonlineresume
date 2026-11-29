@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "NODE_ENV=production node server.js",
     "lint": "eslint",
+    "mail:check": "node scripts/check-mail.mjs",
     "deploy:package": "node deploy-package.js"
   },
   "dependencies": {

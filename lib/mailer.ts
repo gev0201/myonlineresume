@@ -3,23 +3,41 @@ import nodemailer from 'nodemailer';
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const port = parseInt(process.env.SMTP_PORT || '587');
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || 'smtp.gmail.com',
-  port,
-  secure: port === 465,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set; see ENV_SETUP_INSTRUCTIONS.md`);
+  return value;
+}
+
+let transporter: ReturnType<typeof createTransporter> | undefined;
+
+// Created on first use, so that the app builds and runs without SMTP settings
+function createTransporter() {
+  const port = Number(required('SMTP_PORT'));
+  return nodemailer.createTransport({
+    host: required('SMTP_HOST'),
+    port,
+    secure: port === 465,
+    requireTLS: port !== 465,
+    auth: { user: required('SMTP_USER'), pass: required('SMTP_PASS') },
+  });
+}
+
+function sendMail(to: string, subject: string, html: string) {
+  transporter ??= createTransporter();
+  return transporter.sendMail({
+    from: `"MyOnlineResume.am" <${required('SMTP_USER')}>`,
+    to,
+    subject,
+    html,
+  });
+}
 
 export async function sendPasswordResetEmail(toEmail: string, firstName: string, tempPassword: string) {
-  const mailOptions = {
-    from: `"MyOnlineResume.am" <${process.env.SMTP_USER}>`,
-    to: toEmail,
-    subject: 'Your temporary password — MyOnlineResume.am',
-    html: `
+  await sendMail(
+    toEmail,
+    'Your temporary password — MyOnlineResume.am',
+    `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background: #f7f7f5;">
         <div style="background: #ffffff; border-radius: 16px; padding: 40px; border: 1px solid #e2e2dd;">
           <h2 style="font-size: 24px; color: #1a1a1a; margin: 0 0 8px 0;">Hi ${escapeHtml(firstName)},</h2>
@@ -51,18 +69,15 @@ export async function sendPasswordResetEmail(toEmail: string, firstName: string,
           </p>
         </div>
       </div>
-    `,
-  };
-
-  await transporter.sendMail(mailOptions);
+    `
+  );
 }
 
 export async function sendPasswordChangedEmail(toEmail: string, firstName: string) {
-  const mailOptions = {
-    from: `"MyOnlineResume.am" <${process.env.SMTP_USER}>`,
-    to: toEmail,
-    subject: 'Password changed successfully — MyOnlineResume.am',
-    html: `
+  await sendMail(
+    toEmail,
+    'Password changed successfully — MyOnlineResume.am',
+    `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background: #f7f7f5;">
         <div style="background: #ffffff; border-radius: 16px; padding: 40px; border: 1px solid #e2e2dd;">
           <h2 style="font-size: 24px; color: #1a1a1a; margin: 0 0 8px 0;">Hi ${escapeHtml(firstName)},</h2>
@@ -75,8 +90,6 @@ export async function sendPasswordChangedEmail(toEmail: string, firstName: strin
           </p>
         </div>
       </div>
-    `,
-  };
-
-  await transporter.sendMail(mailOptions);
+    `
+  );
 }

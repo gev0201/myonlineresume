@@ -30,8 +30,8 @@ export default function AboutPage() {
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[var(--amber)] to-[#d4944f] flex items-center justify-center text-xl flex-shrink-0 shadow-md">
               ✉️
             </div>
-            <a href="mailto:hello@myonlineresume.am" className="hover:text-[var(--amber)] transition-colors">
-              hello@myonlineresume.am
+            <a href="mailto:info@myonlineresume.am" className="hover:text-[var(--amber)] transition-colors">
+              info@myonlineresume.am
             </a>
           </div>
         </div>

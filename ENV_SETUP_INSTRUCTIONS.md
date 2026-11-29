@@ -11,7 +11,18 @@ DATABASE_PORT=5432
 DATABASE_NAME=myonlineresume
 DATABASE_USER=postgres
 DATABASE_PASSWORD=admin
+
+# Email (name.am hosting)
+SMTP_HOST=host28.name.am
+SMTP_PORT=465
+SMTP_USER=info@myonlineresume.am
+SMTP_PASS='your mailbox password'
+
+NEXT_PUBLIC_BASE_URL=http://localhost:3000
 ```
+
+Put SMTP_PASS in single quotes and write `\$` for every `$` in it.
+Check the settings without sending an email: `npm run mail:check`
 
 ## 2. Install Required Dependencies
 
