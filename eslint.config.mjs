@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "cpanel-deploy/**",
+    // Third-party files
+    "dev/swagger/swagger-ui-bundle.js",
   ]),
 ]);
 

@@ -89,6 +89,7 @@ If PowerShell blocks `npm`, use `npm.cmd`, for example `npm.cmd run dev`.
 | `lib/` | Server logic: sessions, validation, accounts, resumes, search |
 | `lib/jobs/` | Job search: sources, job site links, applied jobs |
 | `assets/fonts/` | Fonts for PDF files (Latin, Armenian, Cyrillic) |
+| `dev/` | API documentation (Swagger UI 5.35.0), development only, never deployed |
 | `DB/` | Database script and [database guide](DB/DEPLOYMENT_GUIDE.md) |
 | `scripts/` | Database setup, mail check, deployment package |
 
@@ -104,6 +105,16 @@ If PowerShell blocks `npm`, use `npm.cmd`, for example `npm.cmd run dev`.
   source and linking to the original posting. Arbeitnow asks commercial sites to contact them.
   Armenian job sites are links only (`lib/jobs/sites.ts`).
 - **Next.js version:** read `AGENTS.md` before changing code.
+
+## API documentation
+
+Swagger UI: http://localhost:3000/api-docs (the OpenAPI file is at `/api/openapi.json`).
+
+**Development only: it must never be deployed to the real server.** Its routes are `route.dev.ts`
+files, which exist only in `next dev` (see `next.config.ts`), and `npm run deploy:package` stops if
+it finds them in the package. Requests sent from it change real data, and Forgot password sends email.
+
+When you change a route in `app/api`, update `dev/openapi.ts` too.
 
 ## Deployment
 

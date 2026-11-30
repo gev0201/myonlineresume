@@ -165,6 +165,7 @@ follow [Update the live site](#update-the-live-site). See `DB/DEPLOYMENT_GUIDE.m
 
 ## Security
 
+- The API documentation (Swagger) must never be deployed. `deploy:package` refuses to include it.
 - Never upload or commit `.env.local`, and never put passwords in this guide.
 - Keep the application folder outside `public_html`.
 - Run `npm audit` before deploying.

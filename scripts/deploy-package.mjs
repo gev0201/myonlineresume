@@ -75,6 +75,16 @@ npm(["install", "--package-lock-only", "--no-audit", "--no-fund"], OUT);
 const secrets = readdirSync(OUT, { recursive: true }).filter((f) => /(^|[\\/])\.?env(\.|$)/.test(String(f)));
 if (secrets.length > 0) throw new Error(`Refusing to package environment files: ${secrets.join(", ")}`);
 
+// The API documentation must never reach the real server
+const docs = readdirSync(OUT, { recursive: true, withFileTypes: true }).filter((entry) => {
+  const file = join(entry.parentPath, entry.name);
+  if (/swagger|openapi|api-docs/i.test(file)) return true;
+  return entry.isFile() && /swagger-ui|SwaggerUIBundle|openApiDocument|\/api-docs/.test(readFileSync(file, "latin1"));
+});
+if (docs.length > 0) {
+  throw new Error(`Refusing to package API documentation: ${docs.map((d) => join(d.parentPath, d.name)).join(", ")}`);
+}
+
 // bsdtar writes forward slashes, which Linux needs
 const tar = process.platform === "win32" ? join(process.env.SystemRoot, "System32", "tar.exe") : "bsdtar";
 execFileSync(tar, ["-a", "-c", "-f", join("..", ZIP), ...readdirSync(OUT)], {
