@@ -16,10 +16,12 @@ Live site: https://myonlineresume.am
 - Up to 3 resumes, each private, visible by link, or public
 - Job search: up to 6 keywords; Armenia, Remote, On-site, Worldwide remote
 - A list of jobs marked as applied, including jobs added by hand
+- Download resumes as PDF
 
 **Recruiters**
 - Candidate search by occupation, grade, years of experience, age, gender and marital status.
   Only candidates with at least one public resume can be found.
+- Download resumes as PDF
 
 ## Technology
 
@@ -86,6 +88,7 @@ If PowerShell blocks `npm`, use `npm.cmd`, for example `npm.cmd run dev`.
 | `components/` | User interface, grouped by feature |
 | `lib/` | Server logic: sessions, validation, accounts, resumes, search |
 | `lib/jobs/` | Job search: sources, job site links, applied jobs |
+| `assets/fonts/` | Fonts for PDF files (Latin, Armenian, Cyrillic) |
 | `DB/` | Database script and [database guide](DB/DEPLOYMENT_GUIDE.md) |
 | `scripts/` | Database setup, mail check, deployment package |
 

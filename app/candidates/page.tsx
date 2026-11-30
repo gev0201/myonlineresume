@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
+import DownloadPdfLink from "@/components/resume/DownloadPdfLink";
 import { EmptyState, FilterForm, OccupationFilter, Pagination, RangeFilter, SelectFilter } from "@/components/search/Filters";
 import { requireUser } from "@/lib/auth";
 import { getGrades, getOccupations } from "@/lib/dictionaries";
@@ -63,13 +64,15 @@ export default async function CandidatesPage({ searchParams }: { searchParams: S
               <p className="text-sm text-[var(--txt2)] mb-4">{details(c)}</p>
               <div className="flex flex-wrap gap-2">
                 {c.resumes.map((r) => (
+                  <span key={r.slug} className="flex flex-wrap gap-2">
                   <Link
-                    key={r.slug}
                     href={`/${r.slug}`}
                     className="px-4 py-2 border-2 border-[var(--border)] rounded-xl text-sm font-semibold hover:bg-[var(--bg2)] transition-all"
                   >
                     {r.title}
                   </Link>
+                  <DownloadPdfLink slug={r.slug} title={r.title} />
+                  </span>
                 ))}
               </div>
             </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PageShell from "@/components/layout/PageShell";
+import DownloadPdfLink from "@/components/resume/DownloadPdfLink";
 import DeleteResumeButton from "@/components/resume/DeleteResumeButton";
 import { EmptyState } from "@/components/search/Filters";
 import { requireUser } from "@/lib/auth";
@@ -52,6 +53,7 @@ export default async function MyResumesPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <Link href={`/${r.slug}`} className={buttonClass}>View</Link>
                 <Link href={`/my-resumes/${r.id}`} className={buttonClass}>Edit</Link>
+                <DownloadPdfLink slug={r.slug} title={r.title} />
                 <DeleteResumeButton id={r.id} title={r.title} />
               </div>
             </div>

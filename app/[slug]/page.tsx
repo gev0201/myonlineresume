@@ -1,75 +1,17 @@
-import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import pool from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
-import { getSkillLevels } from '@/lib/dictionaries';
-import type { Education, Experience, Skill, Visibility } from '@/lib/types';
-
-interface ResumeView {
-  Id: number;
-  UserId: number;
-  FirstName: string;
-  LastName: string;
-  Email: string;
-  Phone: string;
-  Address: string | null;
-  Title: string;
-  Visibility: Visibility;
-  Summary: string | null;
-  Experience: Experience[];
-  Education: Education[];
-  Skills: Skill[];
-  Certificates: string | null;
-  Hobbies: string | null;
-}
-
-/** Loads a resume the visitor may see; private resumes exist only for their owner. */
-const getResume = cache(async (slug: string) => {
-  const user = await getCurrentUser();
-  const { rows } = await pool.query<ResumeView>(
-    `SELECT r."Id", r."UserId", u."FirstName", u."LastName", u."Email", u."Phone", u."Address",
-            r."Title", r."Visibility", r."Summary", r."Experience", r."Education", r."Skills",
-            r."Certificates", r."Hobbies"
-     FROM "Resumes" r
-     JOIN "Users" u ON u."Id" = r."UserId"
-     WHERE r."Slug" = $1 AND u."IsActive"`,
-    [slug]
-  );
-  const resume = rows[0];
-  const isOwner = resume !== undefined && user?.id === resume.UserId;
-  if (!resume || (resume.Visibility === 'private' && !isOwner)) return null;
-  return { resume, isOwner };
-});
-
-async function getResumeLanguages(resumeId: number): Promise<{ Language: string; Level: string }[]> {
-  const { rows } = await pool.query(
-    `SELECT ld."Language", ll."Level"
-     FROM "ResumeLanguages" rl
-     JOIN "LanguageDicts" ld ON rl."LanguageId" = ld."Id"
-     JOIN "LanguageLevelDict" ll ON rl."LevelId" = ll."Id"
-     WHERE rl."ResumeId" = $1
-     ORDER BY ld."Id"`,
-    [resumeId]
-  );
-  return rows;
-}
+import DownloadPdfLink from '@/components/resume/DownloadPdfLink';
+import { getResume, getResumeContent } from '@/lib/resumeView';
 
 export default async function ResumePage({ params }: { params: Promise<{ slug: string }> }) {
-  const found = await getResume((await params).slug);
+  const { slug } = await params;
+  const found = await getResume(slug);
   if (!found) notFound();
 
-  const { resume, isOwner } = found;
-  const [skillLevels, languages] = await Promise.all([
-    getSkillLevels(),
-    getResumeLanguages(resume.Id),
-  ]);
-  const experience = [...resume.Experience].sort((a, b) => a.Number - b.Number);
-  const education = resume.Education;
-  const skills = resume.Skills;
-  const certificates = (resume.Certificates ?? '').split('\n').filter((c) => c.trim());
+  const { resume, isOwner, isSignedIn } = found;
+  const { experience, education, skills, certificates, languages } = await getResumeContent(resume);
 
   return (
     <>
@@ -93,14 +35,17 @@ export default async function ResumePage({ params }: { params: Promise<{ slug: s
                 <span>✉️ {resume.Email}</span>
                 <span>📞 {resume.Phone}</span>
               </div>
-              {isOwner && (
-                <Link
-                  href={`/my-resumes/${resume.Id}`}
-                  className="inline-block bg-[var(--accent)] text-white px-6 py-2.5 rounded-xl hover:opacity-85 transition-all text-sm font-semibold"
-                >
-                  ✏️ Edit Resume
-                </Link>
-              )}
+              <div className="flex flex-wrap justify-center gap-3">
+                {isOwner && (
+                  <Link
+                    href={`/my-resumes/${resume.Id}`}
+                    className="inline-block bg-[var(--accent)] text-white px-6 py-2.5 rounded-xl hover:opacity-85 transition-all text-sm font-semibold"
+                  >
+                    ✏️ Edit Resume
+                  </Link>
+                )}
+                {isSignedIn && <DownloadPdfLink slug={slug} title={resume.Title} />}
+              </div>
             </div>
           </div>
 
@@ -168,23 +113,17 @@ export default async function ResumePage({ params }: { params: Promise<{ slug: s
             <div className="bg-white border-2 border-[var(--border)] rounded-3xl p-8 shadow-sm mb-6">
               <h2 className="font-serif text-2xl mb-6">Skills</h2>
               <div className="flex flex-wrap gap-3">
-                {skills.map((skill, index) => {
-                  const skillName = Object.keys(skill)[0];
-                  const levelId = skill[skillName];
-                  const levelName =
-                    skillLevels.find((l) => l.id === levelId)?.name ?? `Level ${levelId}`;
-                  return (
+                {skills.map((skill, index) => (
                     <div
                       key={index}
                       className="bg-[var(--bg2)] px-4 py-2 rounded-xl border-2 border-[var(--border)]"
                     >
-                      <span className="font-medium">{skillName}</span>
+                      <span className="font-medium">{skill.name}</span>
                       <span className="text-[var(--txt2)] text-sm ml-2">
-                        ({levelName})
+                        ({skill.level})
                       </span>
                     </div>
-                  );
-                })}
+                ))}
               </div>
             </div>
           )}

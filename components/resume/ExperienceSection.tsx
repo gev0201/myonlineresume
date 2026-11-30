@@ -2,6 +2,7 @@
 
 import { Plus, Trash2, X, ChevronUp, ChevronDown } from "lucide-react";
 
+import MonthPicker from "@/components/ui/MonthPicker";
 import type { Experience } from "@/lib/types";
 
 interface Props {
@@ -157,37 +158,20 @@ export default function ExperienceSection({ experience, setExperience }: Props) 
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-[var(--txt2)] mb-2">
-                    Start Date (MM.YYYY)
-                  </label>
-                  <input
-                    type="text"
-                    value={exp.StartFrom}
-                    onChange={(e) => updateExperience(expIndex, "StartFrom", e.target.value)}
-                    placeholder="MM.YYYY (e.g., 05.2020)"
-                    pattern="\d{2}\.\d{4}"
-                    className="w-full px-4 py-2 border-2 border-[var(--border)] rounded-xl focus:outline-none focus:border-[var(--accent)]"
-                  />
-                  <p className="text-xs text-[var(--txt3)] mt-1">Format: MM.YYYY</p>
-                </div>
+                <MonthPicker
+                  label="Start Date (MM.YYYY)"
+                  value={exp.StartFrom}
+                  onChange={(value) => updateExperience(expIndex, "StartFrom", value)}
+                  hint="Choose or type, e.g. 05.2020"
+                />
 
-                <div>
-                  <label className="block text-sm font-medium text-[var(--txt2)] mb-2">
-                    End Date (leave empty if current)
-                  </label>
-                  <input
-                    type="text"
-                    value={exp.Till || ""}
-                    onChange={(e) =>
-                      updateExperience(expIndex, "Till", e.target.value || null)
-                    }
-                    placeholder="MM.YYYY (e.g., 11.2025)"
-                    pattern="\d{2}\.\d{4}"
-                    className="w-full px-4 py-2 border-2 border-[var(--border)] rounded-xl focus:outline-none focus:border-[var(--accent)]"
-                  />
-                  <p className="text-xs text-[var(--txt3)] mt-1">Format: MM.YYYY or leave empty</p>
-                </div>
+                <MonthPicker
+                  label="End Date (leave empty if current)"
+                  value={exp.Till ?? ""}
+                  min={exp.StartFrom}
+                  onChange={(value) => updateExperience(expIndex, "Till", value || null)}
+                  hint="Choose or type, or leave empty"
+                />
               </div>
 
               {/* Responsibilities */}

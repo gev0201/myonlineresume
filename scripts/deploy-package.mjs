@@ -23,6 +23,7 @@ for (const entry of readdirSync(join(STANDALONE, ".next"))) {
   cpSync(join(STANDALONE, ".next", entry), join(OUT, ".next", entry), { recursive: true });
 }
 cpSync(join(".next", "static"), join(OUT, ".next", "static"), { recursive: true });
+cpSync("assets", join(OUT, "assets"), { recursive: true });
 if (existsSync("public")) cpSync("public", join(OUT, "public"), { recursive: true });
 
 // The build refers to external packages through links such as "pg-587764f7",

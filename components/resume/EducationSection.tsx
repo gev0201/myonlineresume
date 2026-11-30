@@ -2,6 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 
+import MonthPicker from "@/components/ui/MonthPicker";
 import type { Education } from "@/lib/types";
 
 interface Props {
@@ -105,34 +106,23 @@ export default function EducationSection({ education, setEducation }: Props) {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-[var(--txt2)] mb-2">
-                    Start Date (MM.YYYY)
-                  </label>
-                  <input
-                    type="text"
-                    value={edu.From}
-                    onChange={(e) => updateEducation(index, "From", e.target.value)}
-                    placeholder="MM.YYYY (e.g., 09.2000)"
-                    pattern="\d{2}\.\d{4}"
-                    className="w-full px-4 py-2 border-2 border-[var(--border)] rounded-xl focus:outline-none focus:border-[var(--accent)]"
-                  />
-                  <p className="text-xs text-[var(--txt3)] mt-1">Format: MM.YYYY</p>
-                </div>
+                <MonthPicker
+                  label="Start Date (MM.YYYY)"
+                  value={edu.From}
+                  onChange={(value) => updateEducation(index, "From", value)}
+                  futureYears={1}
+                  hint="Choose or type, e.g. 09.2000"
+                />
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-[var(--txt2)] mb-2">
-                    End Date (MM.YYYY)
-                  </label>
-                  <input
-                    type="text"
+                  <MonthPicker
+                    label="End Date (MM.YYYY)"
                     value={edu.Till}
-                    onChange={(e) => updateEducation(index, "Till", e.target.value)}
-                    placeholder="MM.YYYY (e.g., 06.2005)"
-                    pattern="\d{2}\.\d{4}"
-                    className="w-full px-4 py-2 border-2 border-[var(--border)] rounded-xl focus:outline-none focus:border-[var(--accent)]"
+                    min={edu.From}
+                    onChange={(value) => updateEducation(index, "Till", value)}
+                    futureYears={10}
+                    hint="Choose or type, e.g. 06.2005"
                   />
-                  <p className="text-xs text-[var(--txt3)] mt-1">Format: MM.YYYY</p>
                 </div>
               </div>
             </div>
