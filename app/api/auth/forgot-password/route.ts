@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import pool from "@/lib/db";
-import { fail, failServer } from "@/lib/auth";
+import { fail, failServer, readBody } from "@/lib/auth";
 import { withTransaction } from "@/lib/accounts";
 import { sendPasswordResetEmail } from "@/lib/mailer";
 import { validateEmail } from "@/lib/validation";
@@ -38,7 +38,7 @@ function recordRequest(email: string): Promise<number | null> {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body = await readBody(request);
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!validateEmail(email)) return fail("Please provide a valid email address.", 400);
 

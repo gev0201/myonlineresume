@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import pool from "@/lib/db";
-import { fail, failServer, requireApiUser } from "@/lib/auth";
+import { fail, failServer, requireApiUser, readBody } from "@/lib/auth";
 import { SOURCE_HOSTS, checkJobUrl, parseLink, type JobSource } from "@/lib/jobs/search";
 
 const MAX_APPLICATIONS = 1000;
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     const user = await requireApiUser("candidate");
     if (user instanceof NextResponse) return user;
 
-    const body = await request.json();
+    const body = await readBody(request);
     const link = readLink(body);
     const title = text(body.title);
     if (!link) return fail("Please enter a valid link starting with https://", 400);
@@ -58,7 +58,7 @@ export async function DELETE(request: NextRequest) {
     const user = await requireApiUser("candidate");
     if (user instanceof NextResponse) return user;
 
-    const { url } = await request.json();
+    const { url } = await readBody(request);
     if (typeof url !== "string") return fail("Invalid job.", 400);
 
     await pool.query('DELETE FROM "JobApplications" WHERE "UserId" = $1 AND "Url" = $2', [user.id, url]);

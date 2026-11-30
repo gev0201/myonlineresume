@@ -89,7 +89,23 @@ export async function requireApiUser(role?: Role): Promise<CurrentUser | NextRes
 export const fail = (message: string, status: number) =>
   NextResponse.json({ success: false, message }, { status });
 
+class InvalidBodyError extends Error {}
+
+/** Reads the JSON object of a request. The error it throws becomes a 400 in failServer. */
+export async function readBody(request: Request): Promise<Record<string, unknown>> {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) throw new InvalidBodyError();
+    throw error;
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new InvalidBodyError();
+  return body as Record<string, unknown>;
+}
+
 export const failServer = (context: string, error: unknown) => {
+  if (error instanceof InvalidBodyError) return fail("The request body must be a JSON object.", 400);
   console.error(`${context}:`, error);
   return fail("Something went wrong. Please try again.", 500);
 };

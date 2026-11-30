@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import pool from "@/lib/db";
-import { createSession, fail, failServer, homeFor } from "@/lib/auth";
+import { createSession, fail, failServer, homeFor, readBody } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
-    const { identifier, password } = await request.json();
+    const { identifier, password } = await readBody(request);
     if (typeof identifier !== "string" || typeof password !== "string" || !identifier || !password) {
       return fail("Username or email and password are required", 400);
     }

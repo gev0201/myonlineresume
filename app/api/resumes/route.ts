@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fail, failServer, requireApiUser } from "@/lib/auth";
+import { fail, failServer, requireApiUser, readBody } from "@/lib/auth";
 import { withTransaction } from "@/lib/accounts";
 import { parseResume, resumeValues, saveResumeLanguages } from "@/lib/resumes";
 import { MAX_RESUMES } from "@/lib/types";
@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     const user = await requireApiUser("candidate");
     if (user instanceof NextResponse) return user;
 
-    const data = parseResume(await request.json());
+    const data = parseResume(await readBody(request));
     if (typeof data === "string") return fail(data, 400);
 
     const created = await withTransaction(async (client) => {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import pool from "@/lib/db";
-import { failServer, fail } from "@/lib/auth";
+import { failServer, fail, readBody } from "@/lib/auth";
 import { constraintErrors, saveRoleDetails, withTransaction } from "@/lib/accounts";
 import {
   parseAccount,
@@ -12,7 +12,7 @@ import {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body = await readBody(request);
     if (body.role !== "candidate" && body.role !== "recruiter") {
       return fail("Please choose an account type.", 400);
     }
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, errors }, { status: 400 });
     }
 
-    const passHash = await bcrypt.hash(body.password, 12);
+    const passHash = await bcrypt.hash(String(body.password), 12);
 
     await withTransaction(async (client) => {
       const { rows } = await client.query(

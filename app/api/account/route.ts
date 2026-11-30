@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { failServer, requireApiUser } from "@/lib/auth";
+import { failServer, requireApiUser, readBody } from "@/lib/auth";
 import { constraintErrors, saveRoleDetails, withTransaction } from "@/lib/accounts";
 import { parseAccount, validateAccount } from "@/lib/validation";
 
@@ -8,7 +8,7 @@ export async function PUT(request: NextRequest) {
     const user = await requireApiUser();
     if (user instanceof NextResponse) return user;
 
-    const data = parseAccount(await request.json(), user.role);
+    const data = parseAccount(await readBody(request), user.role);
     const errors = validateAccount(data);
     if (Object.keys(errors).length > 0) {
       return NextResponse.json({ success: false, errors }, { status: 400 });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import pool from "@/lib/db";
-import { createSession, fail, failServer, getCurrentUser, homeFor } from "@/lib/auth";
+import { createSession, fail, failServer, getCurrentUser, homeFor, readBody } from "@/lib/auth";
 import { withTransaction } from "@/lib/accounts";
 import { sendPasswordChangedEmail } from "@/lib/mailer";
 import { validateNewPassword } from "@/lib/validation";
@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     const user = await getCurrentUser();
     if (!user) return fail("Please sign in.", 401);
 
-    const { currentPassword, newPassword, confirmPassword } = await request.json();
+    const { currentPassword, newPassword, confirmPassword } = await readBody(request);
     const errors = validateNewPassword(newPassword, confirmPassword);
     const message = errors.password ?? errors.confirmPassword;
     if (message) return fail(message, 400);
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       if (!matches) return fail("Current password is incorrect.", 400);
     }
 
-    const hash = await bcrypt.hash(newPassword, 12);
+    const hash = await bcrypt.hash(String(newPassword), 12);
     await withTransaction(async (client) => {
       await client.query(
         `UPDATE "Secret" SET "PassHash" = $1, "TempPassHash" = NULL, "TempExpiresAt" = NULL
