@@ -64,7 +64,7 @@ export function parseAccount(body: Record<string, unknown>, role: Role): Account
     firstName: text(body.firstName),
     lastName: text(body.lastName),
     email: text(body.email).toLowerCase(),
-    phone: text(body.phone).replace(/[\s()-]/g, ""),
+    phone: text(body.phone).replace(/[\s().-]/g, ""),
     username: text(body.username).toLowerCase(),
     address: text(body.address),
     occupationId: toId(body.occupationId),

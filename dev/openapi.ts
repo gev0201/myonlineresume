@@ -47,7 +47,7 @@ const accountProperties: Json = {
   email: { type: "string", format: "email", maxLength: MAX_FIELD, example: "armen@example.am" },
   phone: {
     type: "string",
-    description: `E.164 number with one of ${COUNTRY_CODES.length} supported country codes. Spaces, dashes and brackets are removed.`,
+    description: `E.164 number with one of ${COUNTRY_CODES.length} supported country codes. Spaces, dashes, dots and brackets are removed; anything else is rejected.`,
     example: "+37455123456",
   },
   username: {
@@ -359,7 +359,7 @@ const paths: Json = {
       operationId: "forgotPassword",
       summary: "Request a temporary password",
       description:
-        "Sends a real email. The temporary password works once, for 24 hours. At most 3 requests per address in 7 days. The answer is the same for unknown addresses.",
+        "Sends a real email. The temporary password works once, for 24 hours. At most 3 requests per address in 7 days. The answer is the same for unknown addresses, and does not depend on the delivery: the email is sent after the answer.",
       security: PUBLIC,
       requestBody: body("ForgotPasswordRequest", { email: "armen@example.am" }),
       responses: {

@@ -20,7 +20,28 @@ function createTransporter() {
     secure: port === 465,
     requireTLS: port !== 465,
     auth: { user: required('SMTP_USER'), pass: required('SMTP_PASS') },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 30_000,
   });
+}
+
+const CHECK_VALID_MS = 60_000;
+let check: { result: Promise<unknown>; until: number } | undefined;
+
+/** Throws when the mail server cannot be used. Connects at most once a minute while it works. */
+export async function assertMailServer() {
+  if (!check || Date.now() > check.until) {
+    transporter ??= createTransporter();
+    check = { result: transporter.verify(), until: Date.now() + CHECK_VALID_MS };
+  }
+  const current = check;
+  try {
+    await current.result;
+  } catch (error) {
+    if (check === current) check = undefined;
+    throw error;
+  }
 }
 
 function sendMail(to: string, subject: string, html: string) {

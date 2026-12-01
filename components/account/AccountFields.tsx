@@ -35,10 +35,10 @@ export const EMPTY_ACCOUNT: AccountValues = {
   maritalStatus: "",
 };
 
-/** Converts form values to the shape the API expects. */
+/** Converts form values to the shape the API expects. The API checks the phone as typed. */
 export const toAccountBody = ({ countryCode, phoneNumber, ...rest }: AccountValues) => ({
   ...rest,
-  phone: countryCode + phoneNumber.replace(/\D/g, ""),
+  phone: countryCode + phoneNumber,
 });
 
 interface Props {
