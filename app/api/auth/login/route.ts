@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import pool from "@/lib/db";
 import { createSession, fail, failServer, homeFor, readBody } from "@/lib/auth";
+import { MAX_FIELD } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,12 +11,17 @@ export async function POST(request: NextRequest) {
       return fail("Username or email and password are required", 400);
     }
 
+    const login = identifier.trim().toLowerCase();
+    if (login.length > MAX_FIELD || password.length > MAX_FIELD) {
+      return fail(`Use at most ${MAX_FIELD} characters for each field.`, 400);
+    }
+
     const { rows } = await pool.query(
       `SELECT u."Id", u."Role", u."IsActive", s."PassHash", s."TempPassHash",
               s."TempExpiresAt" > now() AS "TempValid"
        FROM "Users" u JOIN "Secret" s ON s."UserId" = u."Id"
        WHERE u."Email" = $1 OR u."Username" = $1`,
-      [identifier.trim().toLowerCase()]
+      [login]
     );
     const user = rows[0];
     const invalid = () => fail("Invalid username, email or password", 401);

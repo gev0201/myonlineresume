@@ -2,8 +2,10 @@
 import { splitPhone } from "./countryCodes";
 import { GENDERS, MARITAL_STATUSES, type Role } from "./types";
 
-export const PASSWORD_HINT =
-  "At least 8 characters with uppercase and lowercase letters and a number";
+/** Longest value accepted in the registration and sign-in fields. */
+export const MAX_FIELD = 50;
+
+export const PASSWORD_HINT = `8-${MAX_FIELD} characters with uppercase and lowercase letters and a number`;
 
 export const validateEmail = (email: string): boolean =>
   email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -15,11 +17,19 @@ export const validatePhone = (phone: string): boolean =>
 
 export const validatePassword = (password: string): boolean =>
   password.length >= 8 &&
+  password.length <= MAX_FIELD &&
   // bcrypt ignores everything after 72 bytes
   new TextEncoder().encode(password).length <= 72 &&
   /[A-Z]/.test(password) &&
   /[a-z]/.test(password) &&
   /[0-9]/.test(password);
+
+/** Username suggested for an email: the part before the @, or the email if that is too short. */
+export function usernameFrom(email: string): string {
+  const address = email.trim().toLowerCase();
+  const name = address.split("@")[0].replace(/[^a-z0-9]/g, "");
+  return name.length < 3 && address.includes("@") ? address : name;
+}
 
 export interface AccountInput {
   role: Role;
@@ -79,8 +89,8 @@ function validateBirthDate(value: string): boolean {
 export function validateAccount(data: AccountInput): ValidationErrors {
   const errors: ValidationErrors = {};
 
-  if (!data.firstName || data.firstName.length > 100) errors.firstName = "First name is required";
-  if (!data.lastName || data.lastName.length > 100) errors.lastName = "Last name is required";
+  if (!data.firstName) errors.firstName = "First name is required";
+  if (!data.lastName) errors.lastName = "Last name is required";
   if (!validateEmail(data.email)) errors.email = "Please enter a valid email address";
   if (!validatePhone(data.phone)) errors.phone = "Please enter a valid phone number";
   if (data.address.length > 300) errors.address = "Address is too long";
@@ -91,8 +101,8 @@ export function validateAccount(data: AccountInput): ValidationErrors {
     if (data.username !== data.email) {
       errors.username = "An email username must match your email address";
     }
-  } else if (!/^[a-z0-9]{3,30}$/.test(data.username)) {
-    errors.username = "Use 3-30 letters and numbers, or your email address";
+  } else if (!/^[a-z0-9]{3,}$/.test(data.username)) {
+    errors.username = `Use 3-${MAX_FIELD} letters and numbers, or your email address`;
   }
 
   if (data.role === "candidate") {
@@ -107,8 +117,10 @@ export function validateAccount(data: AccountInput): ValidationErrors {
     if (data.maritalStatus && !MARITAL_STATUSES.some((m) => m.value === data.maritalStatus)) {
       errors.maritalStatus = "Invalid value";
     }
-  } else if (data.company.length > 200) {
-    errors.company = "Company name is too long";
+  }
+
+  for (const field of ["firstName", "lastName", "email", "username", "company"] as const) {
+    if (data[field].length > MAX_FIELD) errors[field] = `Use at most ${MAX_FIELD} characters`;
   }
 
   return errors;

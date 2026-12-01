@@ -13,7 +13,7 @@ export default async function SignInPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { registered } = await searchParams;
+  const { registered, deleted } = await searchParams;
 
   return (
     <>
@@ -34,6 +34,12 @@ export default async function SignInPage({
             {registered && (
               <div className="mb-4">
                 <Alert kind="success">Account created. You can sign in now.</Alert>
+              </div>
+            )}
+
+            {deleted && (
+              <div className="mb-4">
+                <Alert kind="success">Your account has been deleted.</Alert>
               </div>
             )}
 

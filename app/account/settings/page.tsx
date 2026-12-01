@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ChangePasswordSection from "@/components/account/ChangePasswordSection";
+import DeleteAccountSection from "@/components/account/DeleteAccountSection";
 import SettingsForm from "@/components/account/SettingsForm";
 import PageShell from "@/components/layout/PageShell";
 import { getAccount } from "@/lib/accounts";
@@ -42,6 +43,7 @@ export default async function SettingsPage() {
           grades={grades}
         />
         <ChangePasswordSection />
+        <DeleteAccountSection role={user.role} email={account.email} />
       </div>
     </PageShell>
   );

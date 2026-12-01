@@ -131,6 +131,7 @@ ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "Role" VARCHAR(10) NOT NULL DEFAULT
 UPDATE "Users" SET "Email" = lower(trim("Email")) WHERE "Email" <> lower(trim("Email"));
 UPDATE "Users" SET "Phone" = regexp_replace("Phone", '[^0-9+]', '', 'g') WHERE "Phone" ~ '[^0-9+]';
 UPDATE "Users" SET "Username" = "Email" WHERE "Username" IS NULL;
+UPDATE "Users" SET "Username" = lower(trim("Username")) WHERE "Username" <> lower(trim("Username"));
 
 ALTER TABLE "Users" ALTER COLUMN "Username" SET NOT NULL;
 ALTER TABLE "Users" ALTER COLUMN "Role" DROP DEFAULT;
@@ -143,6 +144,10 @@ ALTER TABLE "Users" DROP CONSTRAINT IF EXISTS "Users_Username_key";
 ALTER TABLE "Users" ADD  CONSTRAINT "Users_Username_key" UNIQUE ("Username");
 ALTER TABLE "Users" DROP CONSTRAINT IF EXISTS "Users_Role_check";
 ALTER TABLE "Users" ADD  CONSTRAINT "Users_Role_check" CHECK ("Role" IN ('candidate', 'recruiter'));
+-- Emails and usernames are not case sensitive
+ALTER TABLE "Users" DROP CONSTRAINT IF EXISTS "Users_Lowercase_check";
+ALTER TABLE "Users" ADD  CONSTRAINT "Users_Lowercase_check"
+    CHECK ("Email" = lower("Email") AND "Username" = lower("Username"));
 CREATE INDEX IF NOT EXISTS idx_users_isactive ON "Users" ("IsActive");
 
 COMMENT ON COLUMN "Users"."Phone"    IS 'E.164, e.g. +37455123456 - UNIQUE';

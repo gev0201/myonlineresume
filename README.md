@@ -8,7 +8,8 @@ Live site: https://myonlineresume.am
 
 **Everyone**
 - Home, About Project, and a directory of public resumes filtered by industry and occupation
-- Registration as a candidate or a recruiter; sign in with username or email
+- Registration as a candidate or a recruiter; sign in with username or email (not case sensitive)
+- Account deletion in Settings, confirmed by typing the email address
 - Password reset with a single-use temporary password: valid for 24 hours, at most 3 requests in
   7 days, and a new password must be set after signing in with it
 

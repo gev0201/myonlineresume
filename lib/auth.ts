@@ -21,7 +21,7 @@ export interface CurrentUser {
 const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 
 /** Where each role lands after signing in. */
-export const homeFor = (role: Role) => (role === "candidate" ? "/my-resumes" : "/candidates");
+export const homeFor = (role: Role): string => (role === "candidate" ? "/my-resumes" : "/candidates");
 
 export async function createSession(userId: number, mustChangePassword: boolean) {
   const token = crypto.randomBytes(32).toString("base64url");

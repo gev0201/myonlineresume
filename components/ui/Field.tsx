@@ -10,10 +10,13 @@ export const fieldClass = (error?: string) =>
 
 export function Field({
   label,
+  required,
   error,
   children,
 }: {
   label: string;
+  /** Marks the label with a star. */
+  required?: boolean;
   error?: string;
   children: ReactNode;
 }) {
@@ -21,6 +24,7 @@ export function Field({
     <label className="block">
       <span className="block text-xs font-medium text-[var(--txt2)] mb-1.5 uppercase tracking-wide">
         {label}
+        {required && <span aria-hidden="true" className="text-red-500"> *</span>}
       </span>
       {children}
       {error && <span className="block text-xs text-red-500 mt-1">{error}</span>}

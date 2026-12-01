@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { callApi, messageOf } from "@/lib/api";
+import { MAX_FIELD } from "@/lib/validation";
 
 export default function SignInForm() {
   const router = useRouter();
@@ -49,6 +50,7 @@ export default function SignInForm() {
           type="text"
           name="identifier"
           aria-label="Username or email"
+          maxLength={MAX_FIELD}
           autoComplete="username"
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
@@ -73,6 +75,7 @@ export default function SignInForm() {
           type="password"
           name="password"
           aria-label="Password"
+          maxLength={MAX_FIELD}
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

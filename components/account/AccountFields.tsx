@@ -1,7 +1,7 @@
 import { Field, OccupationOptions, fieldClass } from "@/components/ui/Field";
 import { COUNTRY_CODES } from "@/lib/countryCodes";
 import { GENDERS, MARITAL_STATUSES, type DictItem, type Occupation, type Role } from "@/lib/types";
-import type { ValidationErrors } from "@/lib/validation";
+import { MAX_FIELD, type ValidationErrors } from "@/lib/validation";
 
 export interface AccountValues {
   firstName: string;
@@ -72,20 +72,20 @@ export default function AccountFields({
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="First name" error={errors.firstName}>
-          <input {...bind("firstName", errors.firstName)} maxLength={100} placeholder="Armen" required />
+        <Field label="First name" required error={errors.firstName}>
+          <input {...bind("firstName", errors.firstName)} maxLength={MAX_FIELD} placeholder="Armen" required />
         </Field>
-        <Field label="Last name" error={errors.lastName}>
-          <input {...bind("lastName", errors.lastName)} maxLength={100} placeholder="Petrosyan" required />
+        <Field label="Last name" required error={errors.lastName}>
+          <input {...bind("lastName", errors.lastName)} maxLength={MAX_FIELD} placeholder="Petrosyan" required />
         </Field>
       </div>
 
-      <Field label="Email address" error={errors.email}>
-        <input {...bind("email", errors.email)} type="email" placeholder="armen@example.am" required />
+      <Field label="Email address" required error={errors.email}>
+        <input {...bind("email", errors.email)} type="email" maxLength={MAX_FIELD} placeholder="armen@example.am" required />
       </Field>
 
       <div className="grid grid-cols-[1fr_1.4fr] gap-3">
-        <Field label="Country code">
+        <Field label="Country code" required>
           <select {...bind("countryCode")}>
             {COUNTRY_CODES.map((c) => (
               <option key={c.code} value={c.code}>
@@ -94,20 +94,20 @@ export default function AccountFields({
             ))}
           </select>
         </Field>
-        <Field label="Phone number" error={errors.phone}>
-          <input {...bind("phoneNumber", errors.phone)} type="tel" placeholder="55 123 456" required />
+        <Field label="Phone number" required error={errors.phone}>
+          <input {...bind("phoneNumber", errors.phone)} type="tel" maxLength={MAX_FIELD} placeholder="55 123 456" required />
         </Field>
       </div>
 
       {role === "candidate" ? (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Occupation" error={errors.occupationId}>
+          <Field label="Occupation" required error={errors.occupationId}>
             <select {...bind("occupationId", errors.occupationId)} required>
               <option value="">Select...</option>
               <OccupationOptions occupations={occupations} />
             </select>
           </Field>
-          <Field label="Grade / seniority" error={errors.gradeId}>
+          <Field label="Grade / seniority" required error={errors.gradeId}>
             <select {...bind("gradeId", errors.gradeId)} required>
               <option value="">Select...</option>
               {grades.map((g) => (
@@ -120,7 +120,7 @@ export default function AccountFields({
         </div>
       ) : (
         <Field label="Company (optional)" error={errors.company}>
-          <input {...bind("company", errors.company)} maxLength={200} placeholder="Company name" />
+          <input {...bind("company", errors.company)} maxLength={MAX_FIELD} placeholder="Company name" />
         </Field>
       )}
 
@@ -164,10 +164,10 @@ export default function AccountFields({
         </div>
       )}
 
-      <Field label="Username" error={errors.username}>
+      <Field label="Username" required error={errors.username}>
         <input
           {...bind("username", errors.username)}
-          maxLength={254}
+          maxLength={MAX_FIELD}
           placeholder="Letters and numbers, or your email"
           autoComplete="username"
           required

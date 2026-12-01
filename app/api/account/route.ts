@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { failServer, requireApiUser, readBody } from "@/lib/auth";
+import pool from "@/lib/db";
+import { destroySession, fail, failServer, readBody, requireApiUser } from "@/lib/auth";
 import { constraintErrors, saveRoleDetails, withTransaction } from "@/lib/accounts";
 import { parseAccount, validateAccount } from "@/lib/validation";
 
@@ -37,5 +38,25 @@ export async function PUT(request: NextRequest) {
     const errors = constraintErrors(error);
     if (errors) return NextResponse.json({ success: false, errors }, { status: 400 });
     return failServer("Account update error", error);
+  }
+}
+
+/** Deletes the signed-in user's account. Everything that belongs to it is removed by cascade. */
+export async function DELETE(request: NextRequest) {
+  try {
+    const user = await requireApiUser();
+    if (user instanceof NextResponse) return user;
+
+    const { email } = await readBody(request);
+    if (typeof email !== "string" || email.trim().toLowerCase() !== user.email) {
+      return fail("Please enter the email address of your account.", 400);
+    }
+
+    await pool.query('DELETE FROM "Users" WHERE "Id" = $1', [user.id]);
+    await destroySession();
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    return failServer("Account deletion error", error);
   }
 }

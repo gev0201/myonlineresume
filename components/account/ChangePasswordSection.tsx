@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, CheckCircle } from "lucide-react";
 
 import { callApi, messageOf } from "@/lib/api";
-import { PASSWORD_HINT, validateNewPassword } from "@/lib/validation";
+import { MAX_FIELD, PASSWORD_HINT, validateNewPassword } from "@/lib/validation";
 
 interface Props {
   /** Set after signing in with a temporary password: no current password is asked for. */
@@ -111,6 +111,7 @@ export default function ChangePasswordSection({ mandatory = false }: Props) {
               type={showNew ? "text" : "password"}
               value={newPassword}
               onChange={(e) => { setNewPassword(e.target.value); setError(""); setSuccess(false); }}
+              maxLength={MAX_FIELD}
               placeholder="Min. 8 characters"
               className="w-full px-4 py-3 pr-11 border-2 border-[var(--border)] rounded-xl text-sm focus:outline-none focus:border-[var(--accent)] transition-colors"
             />
@@ -130,6 +131,7 @@ export default function ChangePasswordSection({ mandatory = false }: Props) {
               type={showConfirm ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => { setConfirmPassword(e.target.value); setError(""); setSuccess(false); }}
+              maxLength={MAX_FIELD}
               placeholder="Repeat new password"
               className={`w-full px-4 py-3 pr-11 border-2 rounded-xl text-sm focus:outline-none transition-colors ${
                 confirmPassword && confirmPassword !== newPassword

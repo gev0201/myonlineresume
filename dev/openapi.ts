@@ -4,7 +4,7 @@
 import { COUNTRY_CODES } from "@/lib/countryCodes";
 import { SOURCE_HOSTS } from "@/lib/jobs/search";
 import { GENDERS, MARITAL_STATUSES, MAX_RESUMES, VISIBILITIES } from "@/lib/types";
-import { PASSWORD_HINT } from "@/lib/validation";
+import { MAX_FIELD, PASSWORD_HINT } from "@/lib/validation";
 
 type Json = Record<string, unknown>;
 
@@ -42,9 +42,9 @@ const monthField = (description: string, example: string): Json => ({
 });
 
 const accountProperties: Json = {
-  firstName: { type: "string", minLength: 1, maxLength: 100, example: "Armen" },
-  lastName: { type: "string", minLength: 1, maxLength: 100, example: "Petrosyan" },
-  email: { type: "string", format: "email", maxLength: 254, example: "armen@example.am" },
+  firstName: { type: "string", minLength: 1, maxLength: MAX_FIELD, example: "Armen" },
+  lastName: { type: "string", minLength: 1, maxLength: MAX_FIELD, example: "Petrosyan" },
+  email: { type: "string", format: "email", maxLength: MAX_FIELD, example: "armen@example.am" },
   phone: {
     type: "string",
     description: `E.164 number with one of ${COUNTRY_CODES.length} supported country codes. Spaces, dashes and brackets are removed.`,
@@ -52,8 +52,8 @@ const accountProperties: Json = {
   },
   username: {
     type: "string",
-    maxLength: 254,
-    description: "3-30 letters and digits, or the account's own email address. Stored in lower case.",
+    maxLength: MAX_FIELD,
+    description: "3-50 letters and digits, or the account's own email address. Not case sensitive: stored in lower case.",
     example: "armen",
   },
   occupationId: {
@@ -67,7 +67,7 @@ const accountProperties: Json = {
       "Required for candidates: 1 Intern / Trainee, 2 Junior, 3 Middle, 4 Senior, 5 Lead, 6 Manager, 7 Director / Executive.",
     example: 3,
   },
-  company: { type: "string", maxLength: 200, description: "Recruiters only, optional.", example: "" },
+  company: { type: "string", maxLength: MAX_FIELD, description: "Recruiters only, optional.", example: "" },
 };
 
 const resumeExample = {
@@ -97,7 +97,7 @@ const schemas: Json = {
     required: ["success", "redirectTo"],
     properties: {
       success: { const: true },
-      redirectTo: { enum: ["/my-resumes", "/candidates", "/change-password"], description: "Page to open next." },
+      redirectTo: { enum: ["/my-resumes", "/candidates", "/change-password", "/sign-in?registered=true"], description: "Page to open next." },
     },
     additionalProperties: false,
   },
@@ -140,7 +140,7 @@ const schemas: Json = {
     properties: {
       role: { enum: ["candidate", "recruiter"] },
       ...accountProperties,
-      password: { type: "string", format: "password", minLength: 8, description: `${PASSWORD_HINT}. At most 72 bytes.` },
+      password: { type: "string", format: "password", minLength: 8, maxLength: MAX_FIELD, description: `${PASSWORD_HINT}. At most 72 bytes.` },
       confirmPassword: { type: "string", format: "password" },
     },
   },
@@ -148,8 +148,8 @@ const schemas: Json = {
     type: "object",
     required: ["identifier", "password"],
     properties: {
-      identifier: { type: "string", description: "Username or email." },
-      password: { type: "string", format: "password", description: "Permanent or temporary password." },
+      identifier: { type: "string", description: `Username or email, not case sensitive. At most ${MAX_FIELD} characters without surrounding spaces.` },
+      password: { type: "string", format: "password", maxLength: MAX_FIELD, description: "Permanent or temporary password." },
     },
   },
   ForgotPasswordRequest: {
@@ -166,7 +166,7 @@ const schemas: Json = {
         format: "password",
         description: "Not needed after signing in with a temporary password.",
       },
-      newPassword: { type: "string", format: "password", minLength: 8, description: `${PASSWORD_HINT}.` },
+      newPassword: { type: "string", format: "password", minLength: 8, maxLength: MAX_FIELD, description: `${PASSWORD_HINT}.` },
       confirmPassword: { type: "string", format: "password" },
     },
   },
@@ -181,6 +181,11 @@ const schemas: Json = {
       gender: { enum: ["", ...values(GENDERS)], description: "Candidates only." },
       maritalStatus: { enum: ["", ...values(MARITAL_STATUSES)], description: "Candidates only." },
     },
+  },
+  AccountDeleteRequest: {
+    type: "object",
+    required: ["email"],
+    properties: { email: { type: "string", description: "Email of the signed-in account, not case sensitive." } },
   },
   Experience: {
     type: "object",
@@ -284,7 +289,8 @@ const paths: Json = {
       tags: ["Authentication"],
       operationId: "register",
       summary: "Create an account",
-      description: "Does not sign in.",
+      description:
+        "Also signs in: sets the session cookie. If that fails, the account is still created and redirectTo is the sign-in page.",
       security: PUBLIC,
       requestBody: body("RegisterRequest", {
         role: "candidate",
@@ -299,7 +305,11 @@ const paths: Json = {
         confirmPassword: "",
       }),
       responses: {
-        201: success("Account created"),
+        201: {
+          description: "Account created and signed in",
+          headers: { "Set-Cookie": { description: "Session cookie (HttpOnly)", schema: { type: "string" } } },
+          content: json(ref("Redirect"), { success: true, redirectTo: "/my-resumes" }),
+        },
         400: {
           description: "Invalid or already registered values, or a missing account type",
           content: json(
@@ -326,7 +336,7 @@ const paths: Json = {
           headers: { "Set-Cookie": { description: "Session cookie (HttpOnly)", schema: { type: "string" } } },
           content: json(ref("Redirect"), { success: true, redirectTo: "/my-resumes" }),
         },
-        400: error("Missing values", "Username or email and password are required"),
+        400: error("Missing or too long values", "Username or email and password are required"),
         401: error("Wrong username, email or password", "Invalid username, email or password"),
         403: error("Account is deactivated", "Account is deactivated. Please contact support."),
         500: SERVER_ERROR,
@@ -390,6 +400,22 @@ const paths: Json = {
           description: "Invalid or already registered values, or a body that is not a JSON object",
           content: json({ oneOf: [ref("ValidationError"), ref("Error")] }, { success: false, errors: { username: "Username already taken" } }),
         },
+        401: SIGN_IN,
+        403: FORBIDDEN,
+        500: SERVER_ERROR,
+      },
+    },
+    delete: {
+      tags: ["Account"],
+      operationId: "deleteAccount",
+      summary: "Delete your account",
+      description:
+        "For candidates and recruiters. Permanently deletes the account with its resumes, applied jobs and sessions, and signs out. Cannot be undone.",
+      security: SIGNED_IN,
+      requestBody: body("AccountDeleteRequest", { email: "armen@example.am" }),
+      responses: {
+        200: success("Deleted"),
+        400: error("The email does not match", "Please enter the email address of your account."),
         401: SIGN_IN,
         403: FORBIDDEN,
         500: SERVER_ERROR,

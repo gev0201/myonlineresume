@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import pool from "@/lib/db";
-import { failServer, fail, readBody } from "@/lib/auth";
+import { createSession, fail, failServer, homeFor, readBody } from "@/lib/auth";
 import { constraintErrors, saveRoleDetails, withTransaction } from "@/lib/accounts";
 import {
   parseAccount,
@@ -40,21 +40,31 @@ export async function POST(request: NextRequest) {
 
     const passHash = await bcrypt.hash(String(body.password), 12);
 
-    await withTransaction(async (client) => {
+    const userId = await withTransaction(async (client) => {
       const { rows } = await client.query(
         `INSERT INTO "Users" ("FirstName", "LastName", "Phone", "Email", "Username", "Role")
          VALUES ($1, $2, $3, $4, $5, $6) RETURNING "Id"`,
         [data.firstName, data.lastName, data.phone, data.email, data.username, data.role]
       );
-      const userId = rows[0].Id;
+      const id: number = rows[0].Id;
       await client.query('INSERT INTO "Secret" ("UserId", "PassHash") VALUES ($1, $2)', [
-        userId,
+        id,
         passHash,
       ]);
-      await saveRoleDetails(client, userId, data);
+      await saveRoleDetails(client, id, data);
+      return id;
     });
 
-    return NextResponse.json({ success: true }, { status: 201 });
+    let redirectTo = homeFor(data.role);
+    try {
+      await createSession(userId, false);
+    } catch (error) {
+      // The account exists, so registering again would fail: let the user sign in instead
+      console.error("Registered, but signing in failed:", error);
+      redirectTo = "/sign-in?registered=true";
+    }
+
+    return NextResponse.json({ success: true, redirectTo }, { status: 201 });
   } catch (error) {
     const errors = constraintErrors(error);
     if (errors) return NextResponse.json({ success: false, errors }, { status: 400 });
